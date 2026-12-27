@@ -57,7 +57,7 @@ Android 8–12 使用 `mipmap-anydpi-v26` 的前景/背景；Android 13+ 使用 
 .\toolchain\windows\Generate-Icons.ps1
 ```
 
-渲染器固定 `@resvg/resvg-js 2.6.2` 和 `sharp 0.34.5`，依赖及缓存进入 `build/icon-tools`。生成器检查每档图层的 alpha 安全区，并在 `build/reports/icons/` 生成预览与尺寸记录；原始 SVG 和生成后的运行时 PNG 均可提交到 Git。
+渲染器固定 `@resvg/resvg-js 2.6.2` 和 `sharp 0.35.5`，依赖及缓存进入 `build/icon-tools`。生成器检查每档图层的 alpha 安全区，并在 `build/reports/icons/` 生成预览与尺寸记录；原始 SVG 和生成后的运行时 PNG 均可提交到 Git。`sharp` 仅用于构建图标，不打入 Android APK。
 
 规范来源：[Android 自适应图标](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)。
 

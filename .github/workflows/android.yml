@@ -1,10 +1,32 @@
 name: Android foundation
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
+  icon-tools:
+    runs-on: windows-latest
+    steps:
+      - name: Use repository Git object format
+        shell: pwsh
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.21.0'
+      - name: Audit and reproduce launcher assets
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          ./toolchain/windows/Generate-Icons.ps1
+          npm.cmd audit --prefix build/icon-tools --audit-level=high
+          git diff --exit-code -- app/res app/design/icon
   build:
     runs-on: windows-latest
     steps:
@@ -15,6 +37,7 @@ jobs:
       - name: Install pinned Rust and Android target
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy --target aarch64-linux-android
           rustup default 1.100.1
           cargo install cargo-ndk --version 4.1.2 --locked
@@ -25,22 +48,19 @@ jobs:
           $jdk = Join-Path $PWD 'build/toolchain/jdk/jdk-21.0.13.1+2'
           "JAVA_HOME=$jdk" >> $env:GITHUB_ENV
           "$jdk/bin" >> $env:GITHUB_PATH
+      - name: Set up Android command-line tools
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: '15859902'
+          packages: ''
+          log-accepted-android-sdk-licenses: 'false'
       - name: Install Android build packages
         shell: pwsh
-        run: |
-          $cli = Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/android.exe'
-          if (Test-Path $cli) {
-            & $cli --sdk=$env:ANDROID_HOME sdk install platforms/android-37.1
-            & $cli --sdk=$env:ANDROID_HOME sdk install ndk/28.2.13676358
-            & $cli --sdk=$env:ANDROID_HOME sdk install build-tools/36.0.0
-          } else {
-            sdkmanager 'platforms;android-37.1' 'ndk;28.2.13676358' 'build-tools;36.0.0'
-          }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Test-Path "$env:ANDROID_HOME/platforms/android-37.1/android.jar")) { throw 'SDK 37.1 missing' }
+        run: ./toolchain/windows/Install-AndroidPackages.ps1
       - name: Verify core and build Android variants
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           ./build.ps1 :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug --no-daemon --max-workers 2 --console plain
