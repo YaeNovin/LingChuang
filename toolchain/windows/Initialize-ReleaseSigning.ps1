@@ -11,15 +11,12 @@ $passwordPath = Join-Path $privateRoot 'password.dpapi.clixml'
 New-Item -ItemType Directory -Force -Path $privateRoot | Out-Null
 # Disable inheritance before writing any secret. DPAPI also binds the password
 # to this Windows user; neither password nor private key is written to Git.
+$ownerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+# Persist only the DACL. The Set-Acl provider can request SeSecurityPrivilege
+# for unrelated security sections even when permissions are already correct.
 $acl = [Security.AccessControl.DirectorySecurity]::new()
-$acl.SetAccessRuleProtection($true, $false)
-$owner = [Security.Principal.WindowsIdentity]::GetCurrent().User
-$acl.SetOwner($owner)
-foreach ($sid in @($owner, [Security.Principal.SecurityIdentifier]::new('S-1-5-18'))) {
-    $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
-    $acl.AddAccessRule($rule)
-}
-Set-Acl -LiteralPath $privateRoot -AclObject $acl
+$acl.SetSecurityDescriptorSddlForm("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FA;;;SY)", [Security.AccessControl.AccessControlSections]::Access)
+[IO.FileSystemAclExtensions]::SetAccessControl([IO.DirectoryInfo]::new($privateRoot), $acl)
 $previousPassword = $env:LINGCHUANG_KEYTOOL_PASSWORD
 $securePassword = $null
 try {
