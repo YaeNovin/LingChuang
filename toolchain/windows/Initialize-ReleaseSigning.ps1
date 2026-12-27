@@ -29,13 +29,13 @@ try {
         $securePassword = ConvertTo-SecureString -String $plainPassword -AsPlainText -Force
         $securePassword | Export-Clixml -LiteralPath $passwordPath
         $env:LINGCHUANG_KEYTOOL_PASSWORD = $plainPassword
-        & (Join-Path $jdkHome 'bin/keytool.exe') -J-Duser.language=en -J-Duser.country=US -genkeypair -noprompt -storetype PKCS12 -keystore $storePath -alias Linghe -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 36500 -dname 'CN=LingChuang,O=YeaNovin,OU=Open Source' -storepass:env LINGCHUANG_KEYTOOL_PASSWORD -keypass:env LINGCHUANG_KEYTOOL_PASSWORD
+        & (Join-Path $jdkHome 'bin/keytool.exe') '-J-Duser.language=en' '-J-Duser.country=US' -genkeypair -noprompt -storetype PKCS12 -keystore $storePath -alias Linghe -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 36500 -dname 'CN=LingChuang,O=YeaNovin,OU=Open Source' -storepass:env LINGCHUANG_KEYTOOL_PASSWORD -keypass:env LINGCHUANG_KEYTOOL_PASSWORD
         if ($LASTEXITCODE -ne 0) { throw 'keytool failed; retain local files for diagnosis instead of replacing a possible signing key.' }
     } else {
         $securePassword = Import-Clixml -LiteralPath $passwordPath
         $env:LINGCHUANG_KEYTOOL_PASSWORD = [Net.NetworkCredential]::new('', $securePassword).Password
     }
-    & (Join-Path $jdkHome 'bin/keytool.exe') -J-Duser.language=en -J-Duser.country=US -list -v -keystore $storePath -storetype PKCS12 -alias Linghe -storepass:env LINGCHUANG_KEYTOOL_PASSWORD
+    & (Join-Path $jdkHome 'bin/keytool.exe') '-J-Duser.language=en' '-J-Duser.country=US' -list -v -keystore $storePath -storetype PKCS12 -alias Linghe -storepass:env LINGCHUANG_KEYTOOL_PASSWORD
     if ($LASTEXITCODE -ne 0) { throw 'Release keystore validation failed.' }
     Write-Host 'Release signing is ready. Securely back up .secrets/android-release and export the password privately for recovery on another Windows account.'
 } finally {
