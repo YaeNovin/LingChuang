@@ -1,0 +1,17 @@
+[workspace]
+members = ["app/main/core/rust", "app/main/core/rust/text", "app/main/data/rust", "ai/main/core/rust", "app/test/toolchain/rust/bindgen"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+repository = "https://github.com/YaeNovin/LingChuang"
+
+[workspace.dependencies]
+uniffi = { version = "=0.33.0", default-features = false, features = ["macro-scaffolding"] }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }

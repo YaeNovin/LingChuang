@@ -1,0 +1,21 @@
+CREATE TABLE projects(id TEXT PRIMARY KEY,title TEXT NOT NULL);
+CREATE TABLE chapters(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,title TEXT NOT NULL,body TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX chapters_project ON chapters(project_id);
+CREATE TABLE worlds(id TEXT PRIMARY KEY,title TEXT NOT NULL);
+CREATE TABLE entries(id TEXT PRIMARY KEY,world_id TEXT NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX entries_world ON entries(world_id);
+CREATE TABLE conversations(id TEXT PRIMARY KEY,title TEXT NOT NULL);
+CREATE TABLE messages(seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT NOT NULL UNIQUE,conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,role TEXT NOT NULL CHECK(role IN ('user','assistant')),body TEXT NOT NULL,status TEXT NOT NULL,error TEXT NOT NULL DEFAULT '',generation_id TEXT NOT NULL DEFAULT '');
+CREATE INDEX messages_conversation ON messages(conversation_id,seq);
+CREATE TABLE provider(id INTEGER PRIMARY KEY CHECK(id=1),base_url TEXT NOT NULL,model TEXT NOT NULL);
+CREATE TABLE search_documents(id INTEGER PRIMARY KEY,object_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL,scope_id TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,title_norm TEXT NOT NULL,body_norm TEXT NOT NULL);
+CREATE INDEX search_scope ON search_documents(kind,scope_id);
+CREATE VIRTUAL TABLE search_fts USING fts5(title_norm,body_norm,content='search_documents',content_rowid='id',tokenize='trigram case_sensitive 1');
+CREATE TABLE short_grams(gram TEXT NOT NULL,doc_rowid INTEGER NOT NULL REFERENCES search_documents(id) ON DELETE CASCADE,PRIMARY KEY(gram,doc_rowid)) WITHOUT ROWID;
+CREATE INDEX short_grams_document ON short_grams(doc_rowid);
+CREATE TRIGGER search_insert AFTER INSERT ON search_documents BEGIN INSERT INTO search_fts(rowid,title_norm,body_norm) VALUES(new.id,new.title_norm,new.body_norm); END;
+CREATE TRIGGER search_delete AFTER DELETE ON search_documents BEGIN INSERT INTO search_fts(search_fts,rowid,title_norm,body_norm) VALUES('delete',old.id,old.title_norm,old.body_norm); END;
+CREATE TRIGGER search_update AFTER UPDATE ON search_documents BEGIN
+INSERT INTO search_fts(search_fts,rowid,title_norm,body_norm) VALUES('delete',old.id,old.title_norm,old.body_norm);
+INSERT INTO search_fts(rowid,title_norm,body_norm) VALUES(new.id,new.title_norm,new.body_norm);
+END;

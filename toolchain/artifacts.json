@@ -1,0 +1,16 @@
+{
+  "openJdkZip": {
+    "distribution": "Eclipse Temurin OpenJDK",
+    "version": "21.0.13.1+2-LTS",
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+    "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
+    "bytes": 205447663
+  },
+  "jnaAndroidAar": {
+    "version": "5.19.1",
+    "url": "https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.19.1/jna-5.19.1.aar",
+    "officialSha1": "af25a9b1e286a62e2786388671c703b9a1f75a65",
+    "sha256": "b57125cb7d16253f0d65a80f7d3a4c3664effa711b8bdbb7f87fb572ce1624ed",
+    "bytes": 525093
+  }
+}

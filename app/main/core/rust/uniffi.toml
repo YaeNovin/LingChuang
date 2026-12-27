@@ -1,0 +1,5 @@
+[bindings.kotlin]
+package_name = "dev.lingchuang.core"
+cdylib_name = "lingchuang_ffi"
+android = true
+java_8_compatible = true

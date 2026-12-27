@@ -1,0 +1,35 @@
+# Local build tools, caches, generated sources, and helper scripts.
+/build/
+/scripts/
+**/__pycache__/
+.gradle/
+.kotlin/
+**/target/
+local.properties
+/app/jniLibs/**/*.so
+/ai/jniLibs/**/*.so
+
+# Private signing material, local credentials, app data, and distributable binaries.
+/.secrets/
+/docs/development-environment-evidence.md
+*.dpapi.clixml
+**/node_modules/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.apk
+*.aab
+*.apks
+*.idsig
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+signing.properties
+keystore.properties
+.env
+.env.*
+!.env.example

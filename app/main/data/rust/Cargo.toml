@@ -1,0 +1,16 @@
+[package]
+name = "lingchuang-store"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+lingchuang-text = { path = "../../core/rust/text" }
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

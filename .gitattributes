@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# Preserve the supplied source artwork byte for byte, including its whitespace.
+app/design/icon/icon.svg -text whitespace=-blank-at-eol,cr-at-eol

@@ -1,0 +1,28 @@
+{
+  "rust": "1.100.1",
+  "jdk": {
+    "distribution": "Eclipse Temurin",
+    "vendor": "Eclipse Adoptium",
+    "majorVersion": 21,
+    "javaVersion": "21.0.13.1",
+    "runtimeVersion": "21.0.13.1+2-LTS",
+    "directoryName": "jdk-21.0.13.1+2",
+    "archiveName": "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+    "distributionUrl": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+    "distributionSha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2"
+  },
+  "uniffi": "0.33.0",
+  "jna": "5.19.1",
+  "gradle": {
+    "preferredVersion": "9.7.1",
+    "distributionUrl": "https://services.gradle.org/distributions/gradle-9.7.1-bin.zip",
+    "distributionSha256": "acd53f1edaf02f1a8ff99879f8a34b302661a057d9b063ae9e35b552f804d20a",
+    "fallbackVersion": "9.5.0",
+    "fallbackHome": "D:/Codex/rikkahub/build-resources/gradle/gradle-9.5.0"
+  },
+  "androidGradlePlugin": "9.3.3",
+  "r8": "9.6.3",
+  "kotlin": "2.5.0",
+  "coroutines": "1.10.2",
+  "androidNdk": "28.2.13676358"
+}
