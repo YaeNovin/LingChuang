@@ -2,6 +2,8 @@
 
 本阶段建立可运行的单人离线基础：Rust 掌管 SQLite、索引、文本范围及生成请求；Kotlin/Compose 掌管页面、IME、Keystore、文件选择和生命周期。
 
+本轮第一批任务的当前证据见 [first-batch-acceptance.md](first-batch-acceptance.md)。下方“最初基础验证记录”保留之前的真机结果；本轮未连接真机，新增功能的设备体验及真实模型服务仍待验收。
+
 ## 中文搜索
 
 默认 FTS5 `unicode61` 不能提供中文任意子串查找：正文“主角走进长安城”查询“长安”无法命中。存储回归测试先复现此行为，再验证以下路径：
@@ -14,7 +16,7 @@
 
 正文是唯一真源，NFC 仅用于派生索引；原文不被规范化。保存正文、修订号和两种索引位于同一事务。查询绑定参数，FTS 表达式转义为字面短语，不把作者输入解释成 FTS 运算符。搜索按作品/世界隔离，最多返回 100 条。
 
-已覆盖中文一/二/三字、人名、罕见字、emoji、引号、百分号、下划线、NUL 前后及规范等价组合音符。`EXPLAIN QUERY PLAN` 验证短词查询使用主键。大型语料的延迟、索引体积和分页仍属于后续性能任务；短词倒排索引会增加写入与存储成本。
+已覆盖中文一/二/三字、人名、罕见字、emoji、引号、百分号、下划线、NUL 前后及规范等价组合音符。`EXPLAIN QUERY PLAN` 验证短词查询使用主键。本轮补充 501 篇文档的宿主基准及每页 100 条、160 标量预览；真实大型语料和手机性能仍待后续测量。短词倒排索引会增加写入与存储成本。
 
 ## Unicode 编辑契约
 
@@ -31,9 +33,9 @@ Java 字符串可能包含孤立代理项，Kotlin 在进入 UniFFI 的 UTF-8 �
 
 ## 持久化与对话
 
-SQLite 开启外键、WAL、FULL 同步与 busy timeout；未知来源/未来版本拒绝打开，不重置数据。正文以修订号防止陈旧保存覆盖。备份使用 SQLite online backup，一致性检查后恢复；未实现图片资产，所以当前备份涵盖文本与普通配置。
+SQLite 开启外键、WAL、FULL 同步与 busy timeout；未知来源/未来版本拒绝打开，不重置数据。正文以修订号防止陈旧保存覆盖。当前 schema 为 v2，保留 v1 的事务迁移。附件以受限 BLOB 与正文同库保存；SQLite online backup 同时包含正文、附件与普通配置。恢复先在临时磁盘数据库检查结构、完整性及外键，再替换活动数据库；损坏或未来版本不破坏当前数据。
 
-普通对话只发送当前会话消息，不自动发送世界条目或作品。首个协议为 Chat Completions，支持 SSE 分片、取消、部分结果与明确终态；POST 不自动重发。重试创建新一轮记录，消息分支/编辑重发尚未实现。进程重启将未完成消息标记为 interrupted。
+普通对话只发送当前会话消息，不自动发送世界条目或作品。首个协议为 Chat Completions，支持 SSE 分片、取消、部分结果与明确终态；POST 不自动重发。重试保留用户消息并创建新的 assistant/attempt，记录无密钥的上下文快照、模型、usage、时间和状态；消息分支/编辑重发尚未实现。独立定时检查点保存停流前的部分输出，进程重启将未完成消息标记为 interrupted。消息每页 40 条，UI 通过 UTF-16 增量获取流式正文。
 
 密钥由 Android Keystore AES-GCM 包装后存入私有配置，并在附加认证数据中绑定具体服务地址；更换地址不会向新地址沿用旧密钥。设置页使用安全输入框，密钥不进 SQLite/导出备份。恢复时更新可见连接配置，并清空当前进程旧的生成快照。HTTPS 使用标准 Rustls/AWS-LC 与内置 Mozilla 根证书；只为本机测试开放 loopback HTTP。Android 用户证书、自定义 CA、其它模型原生协议尚未提供。
 
@@ -51,9 +53,9 @@ cargo test --workspace --locked
 
 CI 文件覆盖构建与宿主测试，真机结果以实际执行记录为准。收费模型服务需要作者自行配置连接；本地 SSE 测试不能证明真实服务兼容性。
 
-依赖许可原文及版本清单在构建时生成并打入 APK；设置页可查看。保留标准 AGPLv3 `LICENSE`，项目版权及源码地址位于 `NOTICE`。以下基础验证记录保留最初未签名产物的路径；后续正式签名、包名及图标变更见 [signing-and-icons.md](signing-and-icons.md)。
+依赖许可原文及版本清单在构建时生成并打入 APK；设置页可查看。根 `LICENSE` 保留完整 AGPLv3 原文，仅替换应用附录的项目、年份、作者占位；项目版权与源码地址另见 `NOTICE`。以下历史记录保留最初未签名产物的路径；正式签名、包名及图标见 [signing-and-icons.md](signing-and-icons.md)，最新设备结果见 [真机验收](device-acceptance.md)。
 
-## 本次验证记录（2026-12-27）
+## 最初基础验证记录（2026-12-27，历史记录）
 
 | 检查 | 结果与范围 |
 |---|---|
@@ -80,4 +82,4 @@ CI 文件覆盖构建与宿主测试，真机结果以实际执行记录为准�
 - 冷启动编辑截图：`build/reports/device/cold-editor.png`。
 - 产物摘要及对齐结果：`build/reports/foundation-artifacts.json`。
 
-源码验证入口为 `app/test/android/kotlin/dev/lingchuang/app/FoundationDeviceTest.kt`、各 Rust crate 测试及 `.github/workflows/android.yml`。当前仅 ARM64；x86_64/ChromeOS、正式应用签名与发布、共享世界绑定、实体关系/时间线、资产管理和写作 AI 联动仍保留在开发清单中。
+源码验证入口为 `app/test/android/kotlin/io/github/yeanovin/lingchuang/FoundationDeviceTest.kt`、各 Rust crate 测试及 `.github/workflows/android.yml`。当前仅 ARM64；正式签名及基础附件管理已补齐。第二批新增的共享世界、实体关系与基础事件进展以开发清单及第二批验收为准；x86_64/ChromeOS、正式发布和写作 AI 联动仍待后续开发。

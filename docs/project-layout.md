@@ -1,76 +1,48 @@
 # 项目目录约定
 
-目录重整日期：2026-12-27。业务按模块、领域、语言三级组织；当前模块为 `app` 和 `ai`。
+按“模块 / 功能职责 / 语言”组织。新功能与 `data` 同级建立职责目录，只有数据库访问、索引、迁移和持久化归入 data，不把平台或网络代码放入其中。没有实现的语言目录不保留占位文件。
 
 ```text
-LingChuang/
-├─ app/
-│  ├─ main/
-│  │  ├─ data/                 数据库、持久化、数据访问
-│  │  │  ├─ rust/
-│  │  │  └─ kotlin/
-│  │  ├─ core/                 主要业务、应用服务、平台桥接
-│  │  │  ├─ rust/              当前 Rust / UniFFI crate
-│  │  │  │  ├─ Cargo.toml
-│  │  │  │  ├─ uniffi.toml
-│  │  │  │  └─ src/lib.rs
-│  │  │  └─ kotlin/
-│  │  └─ ui/
-│  │     ├─ rust/              按需使用的界面辅助计算
-│  │     └─ kotlin/            原生界面与输入适配
-│  ├─ res/                    app 自有资源
-│  ├─ jniLibs/
-│  │  └─ arm64-v8a/
-│  │     └─ liblingchuang_ffi.so
-│  └─ test/toolchain/
-│     ├─ kotlin/              JVM 跨语言调用检查
-│     ├─ rust/bindgen/        与运行库同版本的生成器
-│     ├─ build.gradle.kts
-│     └─ gradle.lockfile
-├─ ai/
-│  ├─ main/
-│  │  ├─ data/{rust,kotlin}/
-│  │  ├─ core/{rust,kotlin}/
-│  │  └─ ui/{rust,kotlin}/
-│  ├─ res/
-│  └─ jniLibs/                未来 ai 自有的 .so
-├─ build/                     忽略提交
-│  ├─ cache/
-│  │  ├─ gradle-user-home/
-│  │  ├─ gradle-project/
-│  │  └─ kotlin/
-│  ├─ dependencies/jna/
-│  ├─ downloads/{gradle,jdk}/
-│  ├─ generated/app/kotlin/
-│  ├─ modules/app-toolchain/
-│  ├─ rust/                   Cargo target、宿主 DLL、编译中间文件
-│  ├─ toolchain/
-│  │  ├─ gradle/
-│  │  ├─ jdk/jdk-21.0.13.1+2/
-│  │  └─ gradle-selection.json
-│  ├─ tests/
-│  └─ environment-check/      早期探针及证据归档
-├─ scripts/                   忽略提交，本机构建辅助
-│  ├─ powershell/
-│  ├─ python/
-│  └─ tests/python/
-├─ toolchain/                 版本、下载地址、校验值
-├─ gradle/                    版本目录与依赖校验记录
-├─ .cargo/config.toml         Cargo 缓存目录约定
-├─ Cargo.toml                 共享 Rust workspace
-├─ Cargo.lock
-├─ settings.gradle.kts
-└─ build.gradle.kts
+app/
+  main/
+    bridge/rust/           UniFFI 记录、范围契约、对外门面
+    conversation/rust/     生成生命周期、取消、定时落库、增量事件
+    world/rust/            世界领域契约、类型模板、字段与事件校验
+    data/rust/             单一 SQLite 入口
+      src/                 文档、search、chat、assets、backup、migration
+        world/             书籍、实体、关系、事件、检索与存储回归
+      examples/            可复现宿主性能基准
+    text/rust/             UTF-8/UTF-16、字素、NFC 匹配
+    text/kotlin/           进入 UniFFI 前的 UTF-16 完整性验证
+    platform/kotlin/       Keystore、Application、SAF 有界文件适配
+    presentation/kotlin/   页面状态、异步调用、保存与分页调度
+    ui/kotlin/             原生 Compose 页面
+      io/github/yeanovin/lingchuang/  navigation、library、editor、chat、world、settings
+    AndroidManifest.xml
+  res/                     Android 资源（与 main 同级）
+  jniLibs/arm64-v8a/        本模块生成的 liblingchuang_ffi.so，忽略提交
+  design/icon/             原始 SVG 与商店尺寸图
+  test/
+    unit/kotlin/           JVM 单元测试
+    android/kotlin/        Android instrumentation（需要设备）
+    toolchain/             JVM→UniFFI→Rust 宿主集成验收及 bindgen
+ai/
+  main/provider/rust/      Chat Completions、SSE、共享 HTTP 客户端与协议测试
+  res/                     未来模块资源
+  jniLibs/                 确需独立 .so 时使用
+LICENSE                     完整 AGPLv3 原文；仅替换应用附录的项目/年份/作者占位
+toolchain/windows/          可提交的工具准备、构建、清理与图标入口
+toolchain/icons/            固定 Node 工具与图标生成器
+build/                      忽略：工具、下载缓存、生成绑定、APK、测试报告
+scripts/                    保持忽略；正式构建不依赖该目录
 ```
 
-`data`、`core`、`ui` 表示职责；其下的 `rust`、`kotlin` 表示语言。真正引入 Java 源码时再建 `java`。当前空目录通过 `.gitkeep` 保留，未添加虚构的数据库或 AI 实现。
+Rust workspace 显式列出 bridge、conversation、world、data、text、AI provider 和 bindgen crates。world 仅定义领域契约与校验，data 依赖 world；conversation 依赖 data/provider，bridge 依赖业务服务。数据库不依赖 UI、Android 或 UniFFI。AI provider 不拥有第二个数据库，也不读取作品或世界资料。当前 AI rlib 链接入 app 的 `.so`，没有无用途的独立原生库。
 
-模块的 `res`、`jniLibs` 与 `main` 同级。`.so` 发布到所属模块的 `jniLibs/<ABI>/`；生成物忽略提交。Cargo 仍在 `build/rust` 保留构建缓存，不把宿主 DLL 或中间文件混入业务源码。
+Gradle 显式注册每个 Kotlin 职责目录。正式与测试源码统一采用 `io/github/yeanovin/lingchuang/`，与 namespace/正式包名 `io.github.yeanovin.lingchuang` 一致；宿主工具位于其 `toolchain/` 子包，生成绑定位于 `bridge/` 子包。`release`/`debug` 属于构建变体，不作为反向域名包的顶级名称。保留 `app/res` 和 `app/jniLibs` 的模块归属，生成物与中间文件集中在根 `build/`。
 
-生成的 UniFFI Kotlin 源码是可重建产物，位于 `build/generated/app/kotlin`，通过 Gradle source set 引用。Kotlin/JVM 校验工程是 `:app-toolchain`，目录为 `app/test/toolchain`，尚未创建产品 Android application module。
+空模块和 jniLibs 不保留仅重复目录说明的 README；首次产生资源或独立原生库时再建立实际内容。
 
-Rust 的根 workspace 引用 `app/main/core/rust`、`app/test/toolchain/rust/bindgen`。后续增加独立的 data 或 ai crate 时，在对应语言目录创建 manifest，再加入根 workspace；不为每个空目录创建 crate。
+目录迁移同步更新 package/import、R8 keep、UniFFI 配置、宿主 mainClass 和 instrumentation 启动类。应用 ID、签名和 SQLite 文件位置保留；Keystore 的历史别名 `dev.lingchuang.provider.*` 作为持久化标识保留，避免已有密钥失效。
 
-当前按要求忽略整个 `build/`、`scripts/`，其余保留版本配置与业务源码。原根目录的 `rust/`、`tools/`、`.tooling/`、`.environment-check/` 已迁走，不保留两套入口。
-
-Gradle 启动脚本配置缓存和构建输出路径；根 Cargo 配置统一 target 位置。使用入口见 [工具链文档](toolchain-setup.md)。
+使用 [build.ps1](../build.ps1) 构建。[基础验收记录](first-batch-acceptance.md) 逐项区分宿主验收、设备证据和真实服务待验收项。

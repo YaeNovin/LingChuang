@@ -11,6 +11,7 @@ val projectRoot = rootProject.layout.projectDirectory.asFile
 val nativeTarget = rootProject.layout.buildDirectory.dir("rust").get().asFile
 val generatedKotlin = rootProject.layout.buildDirectory.dir("generated/app/kotlin").get().asFile
 val generatedAssets = rootProject.layout.buildDirectory.dir("generated/app/assets").get().asFile
+val kotlinFolders = listOf("main/ui/kotlin", "main/presentation/kotlin", "main/platform/kotlin", "main/text/kotlin") + generatedKotlin.path
 val windows = System.getProperty("os.name").startsWith("Windows")
 val releaseStoreFile = providers.environmentVariable("LINGCHUANG_RELEASE_STORE_FILE").orNull
 val releaseStorePassword = providers.environmentVariable("LINGCHUANG_RELEASE_STORE_PASSWORD").orNull
@@ -46,6 +47,7 @@ val generateRustBindings = tasks.register<Exec>("generateRustBindings") {
     dependsOn(buildRustHost)
     workingDir(projectRoot)
     val library = nativeTarget.resolve("debug/" + if (windows) "lingchuang_ffi.dll" else "liblingchuang_ffi.so")
+    doFirst { generatedKotlin.deleteRecursively() }
     commandLine(nativeTarget.resolve("debug/lingchuang-bindgen" + if (windows) ".exe" else "").absolutePath, "generate", library.absolutePath, "--language", "kotlin", "--out-dir", generatedKotlin.absolutePath, "--no-format")
     inputs.files(nativeSources, library)
     outputs.dir(generatedKotlin)
@@ -61,6 +63,7 @@ val buildRustAndroid = tasks.register<Exec>("buildRustAndroid") {
 }
 val copyLegalNotices = tasks.register<Copy>("copyLegalNotices") {
     from(projectRoot) { include("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md") }
+    doFirst { generatedAssets.resolve("LICENSES").deleteRecursively() }
     into(generatedAssets)
 }
 val dependencyNotices = tasks.register("dependencyNotices") {
@@ -99,15 +102,15 @@ val dependencyNotices = tasks.register("dependencyNotices") {
 }
 
 android {
-    namespace = "dev.lingchuang.app"
+    namespace = "io.github.yeanovin.lingchuang"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     buildToolsVersion = "36.0.0"
     defaultConfig {
         applicationId = "io.github.yeanovin.lingchuang"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -137,8 +140,8 @@ android {
     sourceSets {
         getByName("main") {
             manifest.srcFile("main/AndroidManifest.xml")
-            java.directories.clear(); java.directories.addAll(listOf("main/ui/kotlin", "main/core/kotlin", "main/data/kotlin", generatedKotlin.path))
-            kotlin.directories.clear(); kotlin.directories.addAll(listOf("main/ui/kotlin", "main/core/kotlin", "main/data/kotlin", generatedKotlin.path))
+            java.directories.clear(); java.directories.addAll(kotlinFolders)
+            kotlin.directories.clear(); kotlin.directories.addAll(kotlinFolders)
             res.directories.clear(); res.directories.add("res")
             jniLibs.directories.clear(); jniLibs.directories.add("jniLibs")
             assets.directories.clear(); assets.directories.add(generatedAssets.path)

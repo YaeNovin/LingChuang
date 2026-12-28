@@ -26,6 +26,7 @@ Upstream sources:
 - https://github.com/rustls/rustls and https://github.com/rustls/webpki-roots
 - https://www.sqlite.org/copyright.html (public domain)
 
-The bundled LICENSE applies to LingChuang, not as a replacement for upstream
+The full terms and project details in LICENSE apply
+to LingChuang, not as a replacement for upstream
 component licenses. Build/release documentation records the resolved dependency
 license inventory. Source: https://github.com/YaeNovin/LingChuang.

@@ -25,7 +25,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("dev.lingchuang.toolchain.MainKt")
+    mainClass.set("io.github.yeanovin.lingchuang.toolchain.MainKt")
     applicationDefaultJvmArgs = listOf(
         "-Djna.library.path=${rootProject.layout.buildDirectory.dir("rust/debug").get().asFile.absolutePath}"
     )
@@ -39,3 +39,4 @@ tasks.register<Copy>("resolveJnaAndroid") {
 dependencyLocking {
     lockAllConfigurations()
 }
+tasks.named("compileKotlin") { dependsOn(":app:generateRustBindings") }

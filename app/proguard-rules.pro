@@ -1,5 +1,5 @@
 -keep class com.sun.jna.** { *; }
--keep class dev.lingchuang.core.** { *; }
+-keep class io.github.yeanovin.lingchuang.bridge.** { *; }
 -dontwarn java.lang.ref.Cleaner
 # JNA also ships desktop AWT entry points, which Android does not provide or use.
 -dontwarn java.awt.Component

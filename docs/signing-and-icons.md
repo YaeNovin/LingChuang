@@ -1,6 +1,6 @@
 # 正式签名与 Android 图标
 
-正式应用 ID 为 `io.github.yeanovin.lingchuang`，debug 为 `io.github.yeanovin.lingchuang.debug`。源码 namespace 保留 `dev.lingchuang.app`；它与安装包 ID 分工不同，不影响正式包名。原包 `dev.lingchuang.app.debug` 的数据仍留在原安装内，新包不会直接继承；可通过应用的备份导出/恢复迁移文字资料，API 密钥需重新配置。
+正式应用 ID 为 `io.github.yeanovin.lingchuang`，debug 为 `io.github.yeanovin.lingchuang.debug`。第二批任务中，源码 namespace 和正式/测试包路径已统一为 `io.github.yeanovin.lingchuang`，应用 ID 和签名保持原值。更早的原包 `dev.lingchuang.app.debug` 的数据仍留在原安装内，新包不会直接继承；可通过应用的备份导出/恢复迁移文字资料，API 密钥需重新配置。
 
 ## 正式版签名
 

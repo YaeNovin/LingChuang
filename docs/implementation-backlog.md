@@ -2,7 +2,9 @@
 
 日期：2026-12-27。依据 [产品方向](product-development-direction.md) 与 [目录约定](project-layout.md)。本表保留完整交付标准；当前基础代码与验证见 [foundation-validation.md](foundation-validation.md)，不把部分完成的任务当作完整交付。
 
-目前 A01–A05 已有基础实现，A02 包含可提交的构建入口与 CI 文件，A03 尚无资产管理，A05 尚待真实模型服务验证。提前实现了 E01/E02 的章节编辑原型和 W02/W04 的分类条目及搜索；共享世界绑定、关系、事件和写作 AI 联动仍待开发。
+第一批已补齐本机可验收功能，记录见 [first-batch-acceptance.md](first-batch-acceptance.md)。A05 的真实服务验收按用户要求保留待验收。第二批 W01–W06 已加入共享世界/书籍绑定、类型实体、关系、基础事件、可见性及检索重建，schema 升至 v3；本机证据与设备待验收项见 [second-batch-acceptance.md](second-batch-acceptance.md)。E01/E02 仍是编辑原型，写作 AI 联动、完整书架流程及大型世界专用视图继续按后续批次推进。
+
+2026-12-28 已完成现有产品的 API36 真机 9 项复验、升级与备份恢复，范围见 [device-acceptance.md](device-acceptance.md)。多设备、真实模型服务及长期性能仍单独验收。
 
 建议从第一批五项开始，每项交付代码、必要验证和可演示结果。未明确团队规模与可投入时间，不在这里承诺周数。
 
@@ -12,19 +14,19 @@
 |---|---|---|---|
 | A01 | 建立 `app/build.gradle.kts` Android application；Manifest 和资源映射；入口放 `app/main/ui/kotlin` | 现有工具链 | 固定 OpenJDK/Gradle 下构建 debug/release APK；沿用 main/res/jniLibs 目录约定；手机或模拟器实际调用 Rust |
 | A02 | 固化正式构建任务、版本、JNA/R8 配置和 CI；保留 scripts 忽略约定 | A01 | 必需生成/编译逻辑有可分发的 Gradle/Cargo/CI 入口；新检出不依赖遗留 build 和本地忽略脚本才能重建 |
-| A03 | SQLite v1、迁移、单一数据访问入口、修订/保存状态、资产及一致性备份；`app/main/data/rust` | A01 | 事务失败不半写；不认识的新 schema 不静默重置；备份还原正文和资产；密钥不进入普通库/备份/日志 |
-| A04 | Provider 配置、统一生成请求/事件、可取消网络请求、第一种协议与本地 SSE 夹具；`ai/main/core/rust` | A03 的配置持久化接口 | 模型 ID 可手填；正常/慢流/半个 UTF-8/截断/取消/超时/鉴权/限流全部有明确结果；生成 POST 默认不自动重发 |
+| A03 | SQLite v1→v2、迁移、单一数据访问入口、修订/保存状态、资产及一致性备份；`app/main/data/rust` | A01 | 事务失败不半写；不认识的新 schema 不静默重置；备份还原正文和资产；密钥不进入普通库/备份/日志 |
+| A04 | Provider 配置、统一生成请求/事件、可取消网络请求、第一种协议与本地 SSE 夹具；`ai/main/provider/rust` | A03 的配置持久化接口 | 模型 ID 可手填；正常/慢流/半个 UTF-8/截断/取消/超时/鉴权/限流全部有明确结果；生成 POST 默认不自动重发 |
 | A05 | 对话列表与消息页、消息/attempt 持久化、停止/重试、基础 Markdown；`app/main/ui/kotlin/chat` | A03、A04 | 不创建书籍也能询问；重启恢复会话和未完成状态；至少一次真实服务验证，和本地夹具结果分开记录 |
 
 Android 起步可沿用 minSdk 26 的既有 native 编译基线；compileSdk、targetSdk、Compose BOM 与正式发行要求在 A01 锁定。暂不批量升级已固定的 Rust、UniFFI、Kotlin、JDK 和 Gradle。
 
-Android source set 必须显式指向：`main/data/kotlin`、`main/core/kotlin`、`main/ui/kotlin`、`main/AndroidManifest.xml`、模块 `res` 和 `jniLibs`。后续需要 Web 视图时再增加模块 `assets`。当前 `:app-toolchain` 继续作为独立宿主回归入口。
+Android source set 显式指向：`main/platform/kotlin`、`main/presentation/kotlin`、`main/text/kotlin`、`main/ui/kotlin`、`main/AndroidManifest.xml`、模块 `res` 和 `jniLibs`。新领域出现 Kotlin 代码时再增加对应 source root，不创建空占位目录。当前 `:app-toolchain` 继续作为独立宿主回归入口。
 
 ## 第二批：世界资料 MVP
 
 | ID | 任务与主要位置 | 依赖 | 完成标准 |
 |---|---|---|---|
-| W01 | World / Project / Book / 默认 continuity 的模型和作用域；`app/main/core/rust`、`data/rust` | A03 | 一个世界可被两本书引用，删除一本书不删除共享世界；查询不会串世界 |
+| W01 | World / Project / Book / 默认 continuity 的模型和作用域；新增 `app/main/world/rust` 领域、复用 `data/rust` | A03 | 一个世界可被两本书引用，删除一本书不删除共享世界；查询不会串世界 |
 | W02 | 实体、类型模板、别名、说明、标签、附件、回收站与修订 | W01 | 人物/地点/组织至少三种模板可用；改名保持链接；两个同名实体不混淆；新增字段有类型和 schema 版本 |
 | W03 | 关系类型、方向、反向标签、来源、关系列表和反向引用 | W02 | 两端引用有效；悬空引用被阻止或明确修复；按实体和类型分页检索，不先做全量图 |
 | W04 | 精确查找、名称/别名检索、全文索引和索引重建 | W02 | 中文一字/二字/三字、人名别名和非 BMP 字符均有正确路径；记录查询计划、正确率和索引成本 |
@@ -33,6 +35,8 @@ Android source set 必须显式指向：`main/data/kotlin`、`main/core/kotlin`�
 
 此阶段首批模板覆盖：人物、地点、组织、家族、物品、种族/物种、事件、规则/体系、文化/语言、资料/便签。字段允许逐步补全，不把每种模板写成独立页面和独立数据库。
 
+第二批当前边界：内置 10 种 v1 模板及 text/number/boolean/entity 字段；实体、关系、反向引用和事件采用每页 50 条的读取。普通对话不自动拼接世界资料；作者显式开启视图后可查看草案/秘密。任意自定义模板编辑、历法换算、多连续性分支及关系图属于后续扩展，不将基础事件列表计作第四批完整时间系统。
+
 ## 第三批：写作与 AI 联动
 
 | ID | 任务与主要位置 | 依赖 | 完成标准 |
@@ -40,7 +44,7 @@ Android source set 必须显式指向：`main/data/kotlin`、`main/core/kotlin`�
 | E01 | 项目/书架、分卷章节、封面、简介说明、大纲、便签 | A03；可选世界绑定依赖 W01 | 不填写世界也能写作；新建到编辑、排序、删除恢复、备份的闭环 |
 | E02 | 原生章节编辑器、IME、Unicode 范围转换、统一撤销和保存协议 | E01 | 中文 composing 不被破坏；罕见字/组合字符/emoji 无损；进程终止后已确认保存的内容恢复 |
 | E03 | 搜索替换、统计、排版预览、快速取名、正文实体引用 | E02、W03、W04 | 操作带 base revision；一次排版可完整撤销；引用 ID 改名后仍有效；统计规则可解释 |
-| C01 | 可见的 ContextBundle 与不可变资料快照；`app/main/core/rust` | A05、W04、W06 | 普通聊天无世界资料；世界 A 不含 B；来源与版本可查看；预算超限有可理解的裁剪结果 |
+| C01 | 可见的 ContextBundle 与不可变资料快照；新增 `app/main/context/rust` 领域 | A05、W04、W06 | 普通聊天无世界资料；世界 A 不含 B；来源与版本可查看；预算超限有可理解的裁剪结果 |
 | C02 | 改写/续写/补全与世界草案提案，共用 ai engine | E02、C01 | 用户选择范围后生成建议；取消后不继续写正文；陈旧结果不覆盖新版本 |
 | C03 | 提案 schema、本地校验、差异预览、批量应用、来源追踪和撤销 | C02、W03 | 新实体/关系依赖有效；并发修改冲突可识别；接受提案后能追溯 generation 和来源 |
 | C04 | 修改消息后重发、重新生成、会话分支路径 | A05 | 历史不被破坏，切换路径只发送当前路径；成本与失败属于相应 attempt |
@@ -75,17 +79,20 @@ E01/E02 可在 A03 后与普通对话分别形成可用闭环；只有资料引�
 | 位置 | 承担内容 |
 |---|---|
 | `app/main/data/rust` | 单一 SQLite 访问、迁移、世界/书籍/会话持久化、索引、资产清单、备份 |
-| `app/main/core/rust` | 世界/创作领域规则、操作/版本协议、上下文政策、提案应用、对 UI 的 UniFFI 门面 |
-| `app/main/core/kotlin` | Keystore、SAF、生命周期、后台调度和平台网络能力等窄适配 |
+| `app/main/conversation/rust` | 会话生成编排、attempt、取消、检查点和增量输出 |
+| `app/main/bridge/rust` | UniFFI 门面；调用领域和存储，不混入 UI |
+| `app/main/text/rust`、`app/main/text/kotlin` | Unicode 范围、查找替换、Android 输入字符串校验 |
+| `app/main/platform/kotlin` | Keystore、SAF、Application 等平台窄适配 |
+| `app/main/presentation/kotlin` | 页面状态、协程与领域调用编排 |
 | `app/main/ui/kotlin` | 原生导航、chat、editor、world、settings 等功能文件夹 |
-| `ai/main/core/rust` | 协议适配、请求、流解析、取消、预算信息和统一生成事件 |
+| `ai/main/provider/rust` | 协议适配、请求、流解析、取消、预算信息和统一生成事件 |
 | `ai/main/data/rust` | AI 配置/消息/请求 DTO 与相关契约；按规模需要提取，避免另开第二套业务库 |
 | `app/test`、`ai/test` | 按语言分类的组件、存储、协议、上下文和设备验证 |
 | `app/res`、`ai/res` | 各模块的资源；需要 Web 资产时也归入相应模块 |
 | `app/jniLibs`、`ai/jniLibs` | 自有独立 .so 的 ABI 输出位置 |
 | 根 `build` | 工具、缓存、生成代码、测试夹具输出与原生编译中间文件 |
 
-初期不为每个文件夹创建 crate。可以从 app 核心、app 存储、ai 引擎三条边界起步，避免 app 存储反向依赖 UI/FFI 引起环。ai 引擎可先作为 Rust rlib 链接进 app 的库；只有确需独立 native 产物时才生成 `ai/jniLibs` 下的 .so。
+已有 crate 按存储、文本、会话、协议和桥接职责划分，不为尚未实现的功能建立空 crate。存储不反向依赖 UI/FFI；ai 引擎作为 Rust rlib 链接进 app 的库，只有确需独立 native 产物时才生成 `ai/jniLibs` 下的 .so。
 
 ## 必须持续验证的行为
 

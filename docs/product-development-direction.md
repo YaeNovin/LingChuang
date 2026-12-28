@@ -8,12 +8,12 @@
 
 ## 1. 当前仓库审阅
 
-> 下表保留基础实现前的审阅快照；当前代码与验证进度以 [基础实现与验证](foundation-validation.md) 为准，勿将以下历史状态当作当前工程状态。
+> 下表保留基础实现前的审阅快照；当前代码与验证进度以 [第一批验收](first-batch-acceptance.md) 为准，勿将以下历史状态当作当前工程状态。
 
 | 发现 | 当前证据 | 下一步影响 |
 |---|---|---|
 | 尚无产品 Android application module | [settings.gradle.kts](../settings.gradle.kts) 只包含 `:app-toolchain`；其插件为 Kotlin/JVM | 第一项交付应是可安装 APK，而不是继续增加仅宿主可运行的例子 |
-| Rust 业务仍是骨架 | [lib.rs](../app/main/core/rust/src/lib.rs) 只导出 `toolchain_echo` | 写作功能目前是已确认需求，不能作为已经实现的产品能力计算进度 |
+| 当时 Rust 业务仍是骨架 | 原 `app/main/core/rust/src/lib.rs` 只导出 `toolchain_echo`；现已拆分，参见 [目录约定](project-layout.md) | 当时写作功能是已确认需求，未作为已实现能力计算进度 |
 | 数据库、AI、产品 UI 尚未实现 | 对应 `data`、`ui`、`ai` 主要是目录与占位文件；根 workspace 只有 app 核心和 bindgen | 可在数据契约确定后统一实现，不需要迁就历史业务库 |
 | 工具链可用不等于手机应用可用 | 已有工具链记录包含宿主调用和 ARM64 编译；本轮 ADB 设备列表为空、AVD 列表为空 | JNI/JNA 加载、IME、后台恢复、字体、WebView 和性能都还需要设备验证 |
 | 共享世界和普通聊天会引入新的作用域 | 现有评估主要围绕书籍与编辑器，没有实现对应数据库 | 现在就区分 World、Project、Book、Conversation，避免之后通过复制设定文本补救 |

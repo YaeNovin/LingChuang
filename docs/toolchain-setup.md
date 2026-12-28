@@ -8,7 +8,7 @@
 |---|---|---|
 | Rust / rust-analyzer | 1.100.1，当前用户 stable 工具链 | rustup 安装的正式组件，`rust-analyzer --version` 可运行 |
 | UniFFI | 0.33.0 | Rust workspace 精确锁定；运行库与本地绑定生成器共用版本 |
-| JNA Android AAR | 5.19.1，`build/dependencies/jna/jna-5.19.1.aar` | 来自 Maven Central；另解析同版本 JVM JAR 供宿主测试使用 |
+| JNA Android AAR | 5.19.1，由 Gradle 缓存管理 | 来自 Maven Central；另解析同版本 JVM JAR 供宿主测试使用；早期手工下载副本已清理 |
 | 首选 Gradle | 9.7.1，`build/toolchain/gradle/gradle-9.7.1` | 本次下载、校验和启动成功，实际使用该版本 |
 | Gradle 网络故障回退 | 本机 9.5.0 | 本次实际安装未触发回退；截断下载模拟验证了回退与清理 |
 | Kotlin Gradle plugin | 2.5.0 | JVM 探针及 Compose 编译插件；Android 采用 AGP 内置 Kotlin |
@@ -29,12 +29,12 @@ OpenJDK 固定为 Windows x64 / HotSpot / JDK 21 LTS 的具体补丁版本，不
 
 - `rustup component add rust-analyzer --toolchain stable` 安装成功；组件列表和可执行版本均已复核。
 - `cargo fetch` 获取 UniFFI 0.33.0 及依赖，生成 Cargo.lock；随后离线编译 workspace。
-- 在 Rust 工程中生成了 Kotlin 绑定，当前文件位于 `build/generated/app/kotlin/dev/lingchuang/core/lingchuang_ffi.kt`。
+- 在 Rust 工程中生成了 Kotlin 绑定，当前文件位于 `build/generated/app/kotlin/io/github/yeanovin/lingchuang/bridge/lingchuang_ffi.kt`。
 - 含 UniFFI 的 Android ARM64 release 库交叉编译成功，全部 4 个 ELF LOAD 段为 `0x4000`；使用 NDK r28c、API 26，未手工添加页对齐参数。
 - JNA AAR 的 ZIP 完整性、classes.jar、ABI 与原生 ELF 均已检查。包含 ARM64、x86_64；AAR 内检查到的全部 7 个 native library 均按 16 KB 对齐。
 - Gradle 9.7.1 已启动成功；Kotlin 插件及 JNA Android AAR 解析成功。依赖版本锁及 SHA-256 verification metadata 已生成。
 - Gradle 9.7.1 / Kotlin 2.5.0 编译生成的绑定后，JVM 经 JNA 5.19.1 成功调用 Rust；空串、中文/罕见字/组合重音/家庭 emoji、换行及内嵌 NUL 共 4 组往返检查均通过。
-- 跨语言检查入口现为 `scripts/powershell/Test-FfiToolchain.ps1`；包括 host 构建、Kotlin 绑定生成、ARM64 构建、Rust ELF 对齐、Kotlin/JNA 实际调用和 Android AAR 检查。实际项目选择仍为 Gradle 9.7.1。
+- 早期跨语言检查使用本机忽略脚本；当前正式入口是 `build.ps1 :app-toolchain:run` 和 `:app:assembleDebug`，分别验证宿主调用与 ARM64 构建。早期脚本已清理。实际项目选择仍为 Gradle 9.7.1。
 - 目录迁移后重新执行完整离线入口，全部成功；JVM 校验输出 `Pinned OpenJDK: 21.0.13.1+2-LTS; Eclipse Adoptium`。Rust 库输出到 `app/jniLibs/arm64-v8a/liblingchuang_ffi.so`，全部 4 个 LOAD 段按 16 KB 对齐。
 - 使用本地 HTTP 服务发送带错误 Content-Length 的截断响应，实际得到 curl 18；验证了 `.part`、解压暂存目录与未完成安装均不存在，选择结果为本机 9.5.0。测试在独立 fixture 中执行，未改变真实项目仍使用 9.7.1 的选择结果。
 
@@ -62,32 +62,31 @@ bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2
 
 ## 使用入口
 
-产品构建采用可提交的根 `build.ps1`，用法见 [基础实现与验证](foundation-validation.md)。以下 `scripts/` 命令保留为本机工具链诊断入口，该目录依用户约定不提交，不是新检出工程的唯一入口。
+产品构建采用可提交的根 `build.ps1` 和 `toolchain/windows/`。下列命令均随源码分发，不依赖本机忽略的 `scripts/`。验收记录见 [第一批验收](first-batch-acceptance.md)。
 
 ```powershell
 # 初始化固定 OpenJDK 和首选 Gradle；安装成功后无需重复下载。
-.\scripts\powershell\Initialize-Jdk.ps1
-.\scripts\powershell\Initialize-Gradle.ps1
-.\scripts\powershell\gradle.ps1 --version
+.\toolchain\windows\Initialize-Jdk.ps1
+.\toolchain\windows\Initialize-Gradle.ps1
+.\build.ps1 --version
 
 # 获取 Rust 依赖。正常开发使用 Cargo.lock，不自动升级 UniFFI。
 cargo fetch --locked --manifest-path .\Cargo.toml
 
-# 默认离线重建 host / ARM64，生成绑定，运行 JVM 调用和 AAR 检查。
-.\scripts\powershell\Test-FfiToolchain.ps1
+# 构建 host / ARM64、生成绑定并实际调用 Kotlin/JNA。
+.\build.ps1 :app:assembleDebug :app-toolchain:run --offline
 
-# 首次在另一台有网络的机器上获取 Gradle/JVM 依赖时使用。
-.\scripts\powershell\Test-FfiToolchain.ps1 -Online
+# 首次在另一台有网络的机器上获取 Gradle/JVM 依赖时移除 --offline。
+.\build.ps1 :app:assembleDebug :app-toolchain:run
 
-# 可选：让当前交互式 PowerShell 使用相同的 OpenJDK 和缓存目录。
-. .\scripts\powershell\Enter-Environment.ps1
+# 已安装固定工具链且下载依赖完整后，验证无旧输出的源码副本。
+.\toolchain\windows\Test-SourceCheckout.ps1
 
-# 仅复查 AAR 或网络故障清理逻辑。
-python .\scripts\python\verify-jna-aar.py .\build\dependencies\jna\jna-5.19.1.aar
-python .\scripts\tests\python\test_gradle_fallback.py
+# 默认仅预览；使用 -Apply 清理明确列举的过期产物。
+.\toolchain\windows\Clean-Project.ps1
 ```
 
-本工程使用 `scripts/powershell/gradle.ps1` 作为 Gradle 入口，读取 `build/toolchain/gradle-selection.json`，使用 `build/cache/gradle-user-home` 和 `build/cache/gradle-project`。本机 Gradle 9.5.0 仍仅是网络故障回退，启动时也使用固定的项目 OpenJDK。
+本工程的 `build.ps1` 调用 `toolchain/windows/gradle.ps1`，读取 `build/toolchain/gradle-selection.json`，使用 `build/cache/gradle-user-home` 和 `build/cache/gradle-project`。本机 Gradle 9.5.0 仍仅是网络故障回退，启动时也使用固定的项目 OpenJDK。
 
 `Initialize-Gradle.ps1` 从官方地址下载到 `.part`，先校验再解压到 staging，最后移动到正式目录。DNS、连接、超时、传输截断及特定 HTTP 访问错误才触发网络回退；校验不匹配、磁盘错误或配置错误会报错。清理函数检查解析后的绝对路径，限定在本项目 `build/` 下。OpenJDK 下载失败则终止，不回退到 Oracle。
 
@@ -95,16 +94,16 @@ python .\scripts\tests\python\test_gradle_fallback.py
 
 ## 文件职责
 
-- `app/main/core/rust`：只有用于集成检查的 Unicode echo 接口，尚无产品业务。
+- `app/main/bridge/rust`：UniFFI 门面；存储、文本、会话分别位于同层的 `data`、`text`、`conversation`。
 - `app/test/toolchain/rust/bindgen`：与运行库同版本的项目内生成器，避免全局 CLI 版本漂移。
-- `app/test/toolchain`：Kotlin/JVM 验证工程 `:app-toolchain`，同时显式解析 `jna:5.19.1@aar`。未来 Android module 应使用该 AAR，而不是 JVM JAR。
+- `app/test/toolchain`：Kotlin/JVM 验证工程 `:app-toolchain`，同时解析 `jna:5.19.1@aar`；Android app 已实际使用该 AAR。
 - `gradle/libs.versions.toml`、各 Gradle lockfile、`gradle/verification-metadata.xml`：JVM 依赖的版本与校验信息。
 - `build/generated/app/kotlin`、`app/jniLibs/arm64-v8a`：生成源码和本模块 Android 库。
 - `app/res`、`ai/res`、`ai/jniLibs`：按所属模块保留资源与原生库位置，详见 [目录约定](project-layout.md)。
 
 ## 验证边界
 
-工具链安装、Rust/ARM64 编译和 ELF 检查，不等于 Android 运行验证。当前仍没有已连接设备或可运行 AVD，尚未验证 APK/AAB、Android 上的 JNA 加载、R8、4 KB/16 KB 设备运行和输入法行为。
+工具链安装、Rust/ARM64 编译和 ELF 检查，不等于 Android 运行验证。此前 4 KB 真机的结果见 [基础验证](foundation-validation.md) 和 [签名与图标](signing-and-icons.md)。本轮未连接设备；新增附件、分页和 attempt UI 的设备验收、真实服务及 16 KB 页设备运行仍未完成。当前 debug、release/R8 与源码副本离线重建结果见 [第一批验收](first-batch-acceptance.md)。
 
 ## 官方来源
 

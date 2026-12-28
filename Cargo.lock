@@ -904,17 +904,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "lingchuang-ffi"
+name = "lingchuang-conversation"
 version = "0.1.0"
 dependencies = [
  "lingchuang-ai",
  "lingchuang-store",
  "lingchuang-text",
- "thiserror",
+ "tempfile",
  "tokio",
- "uniffi",
  "uuid",
  "zeroize",
+]
+
+[[package]]
+name = "lingchuang-ffi"
+version = "0.1.0"
+dependencies = [
+ "lingchuang-ai",
+ "lingchuang-conversation",
+ "lingchuang-store",
+ "lingchuang-text",
+ "lingchuang-world",
+ "serde_json",
+ "thiserror",
+ "uniffi",
 ]
 
 [[package]]
@@ -922,8 +935,10 @@ name = "lingchuang-store"
 version = "0.1.0"
 dependencies = [
  "lingchuang-text",
+ "lingchuang-world",
  "rusqlite",
  "serde",
+ "serde_json",
  "tempfile",
  "thiserror",
  "uuid",
@@ -937,6 +952,14 @@ dependencies = [
  "thiserror",
  "unicode-normalization",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "lingchuang-world"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

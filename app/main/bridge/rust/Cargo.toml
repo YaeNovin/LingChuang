@@ -1,0 +1,22 @@
+[package]
+name = "lingchuang-ffi"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "lingchuang_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+uniffi.workspace = true
+lingchuang-text = { path = "../../text/rust" }
+lingchuang-store = { path = "../../data/rust" }
+lingchuang-world = { path = "../../world/rust" }
+serde_json.workspace = true
+lingchuang-ai = { path = "../../../../ai/main/provider/rust" }
+thiserror.workspace = true
+
+lingchuang-conversation = { path = "../../conversation/rust" }
