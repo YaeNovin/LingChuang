@@ -4,7 +4,7 @@
 
 后续已补齐 rust-analyzer、UniFFI、JNA 和独立的新 Gradle；当前版本与验证结果请以 [toolchain-setup.md](toolchain-setup.md) 为准。下文环境表保留初始评估快照。
 
-目录结构已按后续要求调整为 `app`、`ai`，具体位置以 [project-layout.md](project-layout.md) 为准；当前构建固定使用 Temurin OpenJDK。
+目录结构已调整为 `app`、`ai`，具体位置以 [project-layout.md](project-layout.md) 为准；当前构建固定使用 Temurin OpenJDK。
 
 新增独立模型对话和大型世界观需求后的最新开发顺序，以 [product-development-direction.md](product-development-direction.md) 与 [implementation-backlog.md](implementation-backlog.md) 为准。
 
@@ -16,7 +16,7 @@
 
 ## 1. 本机环境与可用边界
 
-| 项目 | 本轮检查结果 | 对后续工作的影响 |
+| 项目 | 初始检查结果 | 对后续工作的影响 |
 |---|---|---|
 | 工作区 | 开始检查时为空目录，没有已有 Android/Rust 工程 | 可以独立初始化，不必依赖 RikkaHub 的业务代码 |
 | 系统 | Windows 11，x64；ADB 报内核 10.0.26300 | 使用 PowerShell、MSVC host、Android NDK Windows 工具链 |
@@ -27,7 +27,7 @@
 | Gradle | 本地 9.5.0，`--version` 运行通过 | 项目应生成并锁定自己的 Wrapper；全局 PATH 没有 gradle 不构成缺失 |
 | Android SDK | API 36、37.0；均有 android.jar | 版本选择有本地基础；正式 targetSdk 仍需结合发行时要求确定 |
 | Build Tools | 34.0.0、36.0.0、37.0.0 | 初始可使用 36.0.0 |
-| NDK | r28c / 28.2.13676358、r30 / 30.0.16248370 | 建议先固定 r28c；本次实际编译使用 r28c |
+| NDK | r28c / 28.2.13676358、r30 / 30.0.16248370 | 建议先固定 r28c；编译探针实际使用 r28c |
 | CMake / Ninja | SDK 内有 CMake 3.22.1、4.1.2；已找到 Ninja；系统也有 CMake | 普通 Rust 工程不必强制经 CMake；C/C++ 依赖可按需使用 |
 | Android 设备 | `adb devices -l` 为空 | 无法宣称 JNI 加载、输入法、字体或 UI 已通过设备验证 |
 | 模拟器 | Emulator 37.1.11.0；未列出 AVD；SDK 未发现 system-images 目录 | 需准备系统镜像、AVD，并完成实际启动 |
@@ -41,7 +41,7 @@
 
 可复用的 SDK 在 `D:/Codex/rikkahub/build-resources/android-sdk`，Gradle 在 `D:/Codex/rikkahub/build-resources/gradle/gradle-9.5.0`。C 盘旧 SDK 路径是到该 SDK 的目录联接。新工程只引用工具路径；为灵创建立自己的配置、数据和构建缓存。
 
-资源库 README 标明：Maven 仓库与缓存存在硬链接，不能手工改写；`private-config` 可能含密钥与签名材料。本轮未读取或复制它们。不要将整个旧项目资源库打包进入新仓库。
+资源库 README 标明：Maven 仓库与缓存存在硬链接，不能手工改写；`private-config` 可能含密钥与签名材料。环境检查未读取或复制这些私有材料。不要将整个旧项目资源库打包进入新仓库。
 
 官方 AGP 9.3 兼容表给出 Gradle 9.5.0、最低 JDK 17、默认 NDK 28.2.13676358，最高支持 API 37。[S1] 本机 JDK 21 / Gradle 9.5 已运行通过；AGP、Kotlin、Compose 的组合仍须通过新工程构建验证，不能只依据各自版本号判断兼容。
 
@@ -122,9 +122,9 @@ Rust 候选库为 `unicode-segmentation`、`unicode-normalization`、`regex`；�
 | 全文搜索 | FTS5 有成熟索引能力，但中文需单独设计 | 不能将 `contains` 或向量搜索视为本需求的中文全文索引已解决 |
 | 迁移、诊断、备份 | SQL 迁移和生态工具便于检查；须采用一致性备份 | 需要单独验证模型演进、恢复和导出链路 |
 | 额外能力 | 同步、向量检索可在后续另加 | 对象/向量/同步有吸引力，但要核查 SDK 支持、授权和实际体积 |
-| 本轮结论 | **首选，进入原型验证** | 当其对象/同步能力成为明确需求时，再用相同语料基准比较 |
+| 选型结论 | **首选，进入原型验证** | 当其对象/同步能力成为明确需求时，再用相同语料基准比较 |
 
-这不是数据库通用速度排名。本轮没有进行 ObjectBox 与 SQLite 的性能对照，不能把厂商宣传倍数用于本产品结论。
+这不是数据库通用速度排名。初始评估没有进行 ObjectBox 与 SQLite 的性能对照，不能把厂商宣传倍数用于本产品结论。
 
 建议由 Rust 独占业务库访问，使用 `rusqlite` 加自带 SQLite，固定实际版本并在运行时检查 FTS5 能力。不要混用 Android 系统 SQLite 与另一套 Rust SQLite 来注册扩展，也不要让 Room 和 Rust 各自负责同一业务库的 schema。自带 SQLite 是 C 依赖，不意味着 Rust 业务职责被转移。
 
@@ -168,7 +168,7 @@ AI 第一版建议实现一个 OpenAI-compatible 适配器及可扩展 provider 
 
 Rust 可使用 Tokio、reqwest、serde 等；必须明确 runtime 归属，处理 Kotlin coroutine 取消到 Rust 请求的传播。Android 系统证书、用户 CA、代理和网络切换不能因使用 Rust TLS 就假定与平台客户端等价；用设备原型验证，必要时通过平台网络适配器满足具体需求，始终保留证书校验。
 
-AI 功能顺序：手动选区改写 / 替换 → 续写 → 主动触发补全 → 防抖补全。请求只取明确选择的上下文与有关设定，设 token 预算；结果以建议和差异显示，经用户应用后再进入正文版本历史。显示将发送哪些材料，并允许禁用项目 AI。
+AI 功能顺序：手动选区改写 / 替换 → 续写 → 主动触发补全 → 防抖补全。请求只取明确选择的上下文与有关设定，设 token 预算；结果以建议和差异显示，经作者确认采纳后再进入正文版本历史。显示将发送哪些材料，并允许禁用项目 AI。
 
 “查询资料”作为可选检索 provider：结果显示来源 URL、时间和可引用片段，网络资料与稿件内容分离。检索文本不能自行发出工具命令或获得写库权限。不要为了资料查询把整本书默认上传。
 
@@ -196,7 +196,7 @@ API key 使用 Android Keystore 支持的既有加密方案保存，Kotlin 提�
 
 性能基线建议先用可生成的测试稿：单章 1 万/10 万/30 万 Unicode 码点；项目 100 万/1000 万码点；另备单段极长、罕见字及大量 emoji 语料。标明设备、冷/热缓存、索引大小与构建耗时，区分“正文码点量”和产品显示的“写作字数”。
 
-初始目标可以设为：固定中端 ARM64 设备上输入到显示 P95 不超过 50 ms，常规索引搜索首屏 P95 不超过 200 ms，大章节打开不超过 500 ms；这些是待实测校准的工程目标，并非本轮性能结论。单字高频结果需分页并允许取消，不能用小语料的热缓存成绩代表全量性能。
+初始目标可以设为：固定中端 ARM64 设备上输入到显示 P95 不超过 50 ms，常规索引搜索首屏 P95 不超过 200 ms，大章节打开不超过 500 ms；这些是待实测校准的工程目标，并非已测得的性能结论。单字高频结果需分页并允许取消，不能用小语料的热缓存成绩代表全量性能。
 
 ## 7. 需要补充和暂缓的工具
 
@@ -216,7 +216,7 @@ API key 使用 Android Keystore 支持的既有加密方案保存，Kotlin 提�
 | 发布前 | bundletool、zipalign、llvm-readelf、CI 签名与制品配置 | 验证 AAB 分包、所有原生依赖、R8、符号留存；readelf/zipalign 已有本地基础 |
 | 暂缓 | 向量数据库、CRDT、完整 WASM 插件、端侧大模型推理运行时 | 没有明确的语义检索、协作或离线推理需求前，先不增加体积和维护负担 |
 
-SQLite CLI、Java 或 Gradle 不在预期 PATH 中时，先查实际安装位置；不要仅凭某个命令找不到就重复安装整套环境。本轮未安装以上缺失项，也未修改用户级环境变量。
+SQLite CLI、Java 或 Gradle 不在预期 PATH 中时，先查实际安装位置；不要仅凭某个命令找不到就重复安装整套环境。初始环境检查未安装以上缺失项，也未修改用户级环境变量。
 
 ## 8. 尚待产品决策
 
@@ -230,7 +230,7 @@ SQLite CLI、Java 或 Gradle 不在预期 PATH 中时，先查实际安装位置
 
 ## 9. 搜索与引用
 
-本轮实际调用了 **AnySearch 与 DeepSeek Search**，对 Rust/Android 集成、SQLite、ObjectBox、Unicode、AGP 和 JNA 等进行交叉与扩散检索，再读取官方原文。部分 AnySearch 垂直结果相关性不足，未直接据其摘要定案。来源为核验时快照，不据搜索结果推断“最新版”已适合项目。
+2026-12-27 选型检索实际使用了 **AnySearch 与 DeepSeek Search**，对 Rust/Android 集成、SQLite、ObjectBox、Unicode、AGP 和 JNA 等进行交叉与扩散检索，再读取官方原文。部分 AnySearch 垂直结果相关性不足，未直接据其摘要定案。来源为核验时快照，不据搜索结果推断“最新版”已适合项目。
 
 - **[S1]** [Android Gradle Plugin 9.3 官方兼容表](https://developer.android.com/build/releases/agp-9-3-0-release-notes)：Gradle、JDK、NDK 与最高 API 支持。
 - **[S2]** [UniFFI 项目](https://github.com/mozilla/uniffi-rs)、[Kotlin / Gradle 集成](https://mozilla.github.io/uniffi-rs/latest/kotlin/gradle.html)：语言支持、JNA 和异步依赖。网页最低 JNA 要求不能代替 16 KB 发布检查。
@@ -243,4 +243,4 @@ SQLite CLI、Java 或 Gradle 不在预期 PATH 中时，先查实际安装位置
 - **[S9]** [Android 16 KB page size 官方指南](https://developer.android.com/guide/practices/page-sizes)：NDK r28+ 默认对齐、ELF 与 APK 检查、实际设备验证。读取时页面列出 Google Play 更新截止为 2027-02-01；以发布时官方要求为准。
 - **[S10]** [Gobley 交叉编译说明](https://gobley.dev/docs/cross-compilation-tips)、[JNA CHANGES](https://github.com/java-native-access/jna/blob/master/CHANGES.md)：JNA 5.17+ 与 Android 16 KB 问题。选定当前维护版本后仍须检查实际 AAR 内的库。
 
-本轮已经验证的最高层级是：**宿主 Rust 编译 + Android ARM64 无第三方依赖库的交叉编译/ELF 对齐 + 宿主 SQLite 分词行为**。尚未验证 UniFFI 打包、Android SQLite、自定义 tokenizer、APK 安装、真机性能、在线 AI 服务和任何产品功能。
+初始评估验证的最高层级是：**宿主 Rust 编译 + Android ARM64 无第三方依赖库的交叉编译/ELF 对齐 + 宿主 SQLite 分词行为**。尚未验证 UniFFI 打包、Android SQLite、自定义 tokenizer、APK 安装、真机性能、在线 AI 服务和任何产品功能。

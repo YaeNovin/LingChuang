@@ -62,6 +62,7 @@ val buildRustAndroid = tasks.register<Exec>("buildRustAndroid") {
     outputs.file(layout.projectDirectory.file("jniLibs/arm64-v8a/liblingchuang_ffi.so"))
 }
 val copyLegalNotices = tasks.register<Copy>("copyLegalNotices") {
+    from(projectRoot.resolve("app/design/icons")) { include("LICENSE-*.txt", "NOTICE.md"); into("icon-licenses") }
     from(projectRoot) { include("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md") }
     doFirst { generatedAssets.resolve("LICENSES").deleteRecursively() }
     into(generatedAssets)

@@ -1,4 +1,7 @@
 use super::*;
+pub(crate) fn read_relation(conn: &Connection, id: &str) -> Result<Relation> {
+    conn.query_row("SELECT r.id,r.world_id,r.continuity_id,r.from_id,r.to_id,r.type_id,f.title,t.title,k.label,k.inverse_label,k.directed,coalesce(r.source_id,''),r.note FROM relations r JOIN entries f ON f.id=r.from_id JOIN entries t ON t.id=r.to_id JOIN relation_types k ON k.id=r.type_id WHERE r.id=?1",[id],|r|Ok(Relation{id:r.get(0)?,world_id:r.get(1)?,continuity_id:r.get(2)?,from_id:r.get(3)?,to_id:r.get(4)?,type_id:r.get(5)?,from_title:r.get(6)?,to_title:r.get(7)?,label:r.get(8)?,inverse_label:r.get(9)?,directed:r.get(10)?,source_id:r.get(11)?,note:r.get(12)?})).optional()?.ok_or(StoreError::NotFound)
+}
 impl Store {
     pub fn relation_types(&self, world: &str) -> Result<Vec<RelationType>> {
         Ok(self.conn.prepare("SELECT id,world_id,label,inverse_label,directed FROM relation_types WHERE world_id=?1 ORDER BY id LIMIT 100")?.query_map([world],|r|Ok(RelationType{id:r.get(0)?,world_id:r.get(1)?,label:r.get(2)?,inverse_label:r.get(3)?,directed:r.get(4)?}))?.collect::<rusqlite::Result<_>>()?)

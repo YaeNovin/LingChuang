@@ -9,8 +9,8 @@
 | Rust / rust-analyzer | 1.100.1，当前用户 stable 工具链 | rustup 安装的正式组件，`rust-analyzer --version` 可运行 |
 | UniFFI | 0.33.0 | Rust workspace 精确锁定；运行库与本地绑定生成器共用版本 |
 | JNA Android AAR | 5.19.1，由 Gradle 缓存管理 | 来自 Maven Central；另解析同版本 JVM JAR 供宿主测试使用；早期手工下载副本已清理 |
-| 首选 Gradle | 9.7.1，`build/toolchain/gradle/gradle-9.7.1` | 本次下载、校验和启动成功，实际使用该版本 |
-| Gradle 网络故障回退 | 本机 9.5.0 | 本次实际安装未触发回退；截断下载模拟验证了回退与清理 |
+| 首选 Gradle | 9.7.1，`build/toolchain/gradle/gradle-9.7.1` | 安装验证的下载、校验和启动成功，实际使用该版本 |
+| Gradle 网络故障回退 | 本机 9.5.0 | 安装验证未触发回退；截断下载模拟验证了回退与清理 |
 | Kotlin Gradle plugin | 2.5.0 | JVM 探针及 Compose 编译插件；Android 采用 AGP 内置 Kotlin |
 | Android Gradle plugin | 9.3.3 | 已用于产品 Android application |
 | D8 / R8 override | 9.6.3 | 固定 Google Maven 正式版本，处理 Kotlin 2.5 元数据；根 buildscript 声明 |
@@ -103,7 +103,7 @@ cargo fetch --locked --manifest-path .\Cargo.toml
 
 ## 验证边界
 
-工具链安装、Rust/ARM64 编译和 ELF 检查，不等于 Android 运行验证。此前 4 KB 真机的结果见 [基础验证](foundation-validation.md) 和 [签名与图标](signing-and-icons.md)。本轮未连接设备；新增附件、分页和 attempt UI 的设备验收、真实服务及 16 KB 页设备运行仍未完成。当前 debug、release/R8 与源码副本离线重建结果见 [第一批验收](first-batch-acceptance.md)。
+工具链安装、Rust/ARM64 编译和 ELF 检查，不等于 Android 运行验证。此前 4 KB 真机的结果见 [基础验证](foundation-validation.md) 和 [签名与图标](signing-and-icons.md)。第一批本机验收未连接设备；后续附件、分页、attempt UI 与世界资料的设备复验见[真机验收](device-acceptance.md)。真实服务及 16 KB 页设备运行仍待完成。debug、release/R8 与源码副本离线重建结果见[第一批验收](first-batch-acceptance.md)，schema v3 构建结果见[第二批验收](second-batch-acceptance.md)。
 
 ## 官方来源
 

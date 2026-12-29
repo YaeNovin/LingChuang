@@ -904,6 +904,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lingchuang-context"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "lingchuang-conversation"
 version = "0.1.0"
 dependencies = [
@@ -925,6 +934,7 @@ dependencies = [
  "lingchuang-store",
  "lingchuang-text",
  "lingchuang-world",
+ "lingchuang-writing",
  "serde_json",
  "thiserror",
  "uniffi",
@@ -934,8 +944,10 @@ dependencies = [
 name = "lingchuang-store"
 version = "0.1.0"
 dependencies = [
+ "lingchuang-context",
  "lingchuang-text",
  "lingchuang-world",
+ "lingchuang-writing",
  "rusqlite",
  "serde",
  "serde_json",
@@ -960,6 +972,17 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "lingchuang-writing"
+version = "0.1.0"
+dependencies = [
+ "lingchuang-text",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "unicode-segmentation",
 ]
 
 [[package]]

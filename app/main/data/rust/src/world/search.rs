@@ -61,7 +61,7 @@ impl Store {
         tx.execute("DELETE FROM short_grams", [])?;
         tx.execute("DELETE FROM entity_names", [])?;
         let mut count = 0;
-        for table in ["chapters", "entries"] {
+        for table in ["chapters", "entries", "writing_notes"] {
             let mut after = 0i64;
             loop {
                 let ids: Vec<(i64, String)> = tx
@@ -77,6 +77,9 @@ impl Store {
                     if table == "entries" {
                         let e = read_entity(&tx, &id)?;
                         index_entity(&tx, &e)?;
+                    } else if table == "writing_notes" {
+                        let (scope,kind,title,body):(String,String,String,String)=tx.query_row("SELECT b.project_id,n.kind,n.title,n.body FROM writing_notes n JOIN books b ON b.id=n.book_id WHERE n.id=?1",[&id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
+                        index_document(&tx, &id, &kind, &scope, &title, &body)?;
                     } else {
                         let (scope, title, body): (String, String, String) = tx.query_row(
                             "SELECT project_id,title,body FROM chapters WHERE id=?1",

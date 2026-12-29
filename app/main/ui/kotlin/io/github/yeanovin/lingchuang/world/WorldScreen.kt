@@ -23,12 +23,16 @@ import io.github.yeanovin.lingchuang.bridge.*
             WorldEntityEditor(state, presenter, appState, vm)
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf("entities" to "资料", "timeline" to "事件列表", "trash" to "回收站")) { (value, label) -> FilterChip(selected = state.view == value, onClick = { presenter.configure(view = value) }, label = { Text(label) }) }
+                items(listOf("entities" to "资料", "timeline" to "事件列表", "atlas" to "世界视图", "trash" to "回收站")) { (value, label) -> FilterChip(selected = state.view == value, onClick = { presenter.configure(view = value) }, label = { Text(label) }) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { create = true }) { Text("新建资料") }
                 if (state.view != "trash") Row { Text("含草案与秘密", Modifier.padding(top = 14.dp)); Switch(checked = state.authorMode, onCheckedChange = { presenter.configure(author = it) }, modifier = Modifier.testTag("world_author_mode")) }
                 else Text("作者回收站", Modifier.padding(top = 14.dp))
+            }
+            if (state.view == "atlas") {
+                AtlasScreen(state.worldId, state.authorMode, vm)
+                return@Column
             }
             if (state.view == "entities") {
                 OutlinedTextField(state.query, { presenter.configure(query = it) }, label = { Text("当前世界：名称、别名与正文") }, modifier = Modifier.fillMaxWidth().testTag("world_query"), singleLine = true)

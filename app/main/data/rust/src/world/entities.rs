@@ -109,7 +109,11 @@ impl Store {
             return Ok(entity);
         }
         if trash {
-            let referenced:bool=self.conn.query_row("SELECT EXISTS(SELECT 1 FROM relations WHERE from_id=?1 OR to_id=?1 OR source_id=?1 UNION ALL SELECT 1 FROM entity_field_refs WHERE target_id=?1 UNION ALL SELECT 1 FROM event_participants WHERE entity_id=?1 UNION ALL SELECT 1 FROM world_events WHERE place_id=?1 OR source_id=?1 UNION ALL SELECT 1 FROM event_order WHERE before_id=?1 OR after_id=?1)",[id],|r|r.get(0))?;
+            let referenced:bool=self.conn.query_row("SELECT EXISTS(SELECT 1 FROM temporal_assertions a JOIN world_branches b ON b.id=a.branch_id WHERE b.frozen=0 AND(a.subject_id=?1 OR a.object_id=?1 OR a.source_id=?1) UNION ALL SELECT 1 FROM world_dates d JOIN world_branches b ON b.id=d.branch_id WHERE b.frozen=0 AND d.event_id=?1 UNION ALL SELECT 1 FROM map_markers WHERE entity_id=?1)",[id],|r|r.get(0))?;
+            if referenced {
+                return Err(StoreError::Referenced);
+            }
+            let referenced:bool=self.conn.query_row("SELECT EXISTS(SELECT 1 FROM relations WHERE from_id=?1 OR to_id=?1 OR source_id=?1 UNION ALL SELECT 1 FROM entity_field_refs WHERE target_id=?1 UNION ALL SELECT 1 FROM event_participants WHERE entity_id=?1 UNION ALL SELECT 1 FROM world_events WHERE place_id=?1 OR source_id=?1 UNION ALL SELECT 1 FROM event_order WHERE before_id=?1 OR after_id=?1 UNION ALL SELECT 1 FROM text_entity_refs WHERE entity_id=?1)",[id],|r|r.get(0))?;
             if referenced {
                 return Err(StoreError::Referenced);
             }

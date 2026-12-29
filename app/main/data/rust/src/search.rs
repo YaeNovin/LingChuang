@@ -29,7 +29,7 @@ impl Store {
                 "fts5-trigram",
             )
         };
-        let sql=sql.replace(" LIMIT 100", " AND (d.kind<>'entity' OR EXISTS(SELECT 1 FROM entries e WHERE e.id=d.object_id AND e.trashed=0 AND e.canon_status='approved' AND e.author_secret=0)) LIMIT 100");
+        let sql=sql.replace(" LIMIT 100", " AND (d.kind<>'chapter' OR EXISTS(SELECT 1 FROM chapters c JOIN books b ON b.id=c.book_id JOIN projects p ON p.id=c.project_id LEFT JOIN volumes v ON v.id=c.volume_id WHERE c.id=d.object_id AND c.trashed=0 AND b.trashed=0 AND p.trashed=0 AND (v.id IS NULL OR v.trashed=0))) AND (d.kind NOT IN ('outline','note') OR EXISTS(SELECT 1 FROM writing_notes n JOIN books b ON b.id=n.book_id JOIN projects p ON p.id=b.project_id WHERE n.id=d.object_id AND n.trashed=0 AND b.trashed=0 AND p.trashed=0)) AND (d.kind<>'entity' OR EXISTS(SELECT 1 FROM entries e WHERE e.id=d.object_id AND e.trashed=0 AND e.canon_status='approved' AND e.author_secret=0)) LIMIT 100");
         let mut stmt = self.conn.prepare(&sql)?;
         let rows = stmt.query_map(params![parameter, kind, scope], |r| {
             Ok((

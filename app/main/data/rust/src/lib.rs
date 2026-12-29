@@ -1,15 +1,24 @@
+pub mod atlas;
+mod context;
 mod migration;
+mod providers;
+pub use lingchuang_context::{ContextBundle, Source as ContextSource};
+pub use world::{ProposalChange, ProposalReceipt};
+mod writing;
 use search::index_document;
+pub use writing::{BookDetails, TextReference, WritingItem, WritingJob, WritingResult};
 mod assets;
 mod backup;
 mod chat;
 mod search;
 mod world;
 pub use assets::{Asset, MAX_ASSET_BYTES};
-pub use chat::{Attempt, PreparedTurn};
+pub use chat::{Attempt, Branch, PreparedTurn};
 pub use lingchuang_world::{Book, Entity, Relation, RelationType, Revision, WorldEvent};
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod third_batch_tests;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use std::{path::Path, time::Duration};
@@ -17,6 +26,10 @@ use uuid::Uuid;
 const APPLICATION_ID: i64 = 0x4c434731;
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
+    #[error("提案格式、世界、来源版本或引用无效，请重新检查差异")]
+    InvalidProposal,
+    #[error("此对话已关联其他世界，请新建对话以隔离历史")]
+    ContextScope,
     #[error("文件读写失败，请检查权限与可用空间")]
     Io(#[from] std::io::Error),
     #[error("数据库错误：{0}")]
@@ -63,6 +76,22 @@ pub struct Message {
 pub struct Provider {
     pub base_url: String,
     pub model: String,
+    pub id: String,
+    pub protocol: String,
+    pub parameters_json: String,
+    pub stream: bool,
+}
+impl Default for Provider {
+    fn default() -> Self {
+        Self {
+            base_url: "https://api.openai.com/v1".into(),
+            model: String::new(),
+            id: "legacy".into(),
+            protocol: "openai_chat".into(),
+            parameters_json: "{}".into(),
+            stream: true,
+        }
+    }
 }
 #[derive(Clone, Debug)]
 pub struct SearchResult {
@@ -114,26 +143,14 @@ impl Store {
         conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")?;
         Ok(Self { conn })
     }
-    fn named_list(&self, sql: &str) -> Result<Vec<Named>> {
-        Ok(self
-            .conn
-            .prepare(sql)?
-            .query_map([], |r| {
-                Ok(Named {
-                    id: r.get(0)?,
-                    title: r.get(1)?,
-                })
-            })?
-            .collect::<rusqlite::Result<_>>()?)
-    }
     pub fn projects(&self) -> Result<Vec<Named>> {
-        self.named_list("SELECT id,title FROM projects ORDER BY rowid DESC")
+        self.scope_page("project", false, "")
     }
     pub fn worlds(&self) -> Result<Vec<Named>> {
-        self.named_list("SELECT id,title FROM worlds ORDER BY rowid DESC")
+        self.scope_page("world", false, "")
     }
     pub fn conversations(&self) -> Result<Vec<Named>> {
-        self.named_list("SELECT id,title FROM conversations ORDER BY rowid DESC")
+        self.scope_page("conversation", false, "")
     }
     pub fn create_project(&mut self, title: &str) -> Result<Named> {
         valid_title(title)?;
@@ -143,9 +160,12 @@ impl Store {
         };
         let chapter = id();
         let tx = self.conn.transaction()?;
-        tx.execute("INSERT INTO projects VALUES(?1,?2)", params![p.id, p.title])?;
         tx.execute(
-            "INSERT INTO chapters(id,project_id,title) VALUES(?1,?2,'第一章')",
+            "INSERT INTO projects(id,title) VALUES(?1,?2)",
+            params![p.id, p.title],
+        )?;
+        tx.execute(
+            "INSERT INTO chapters(id,project_id,title,position) VALUES(?1,?2,'第一章',1024)",
             params![chapter, p.id],
         )?;
         index_document(&tx, &chapter, "chapter", &p.id, "第一章", "")?;
@@ -156,6 +176,21 @@ impl Store {
         tx.execute(
             "UPDATE chapters SET book_id=?1 WHERE id=?2",
             params![format!("book:{}", p.id), chapter],
+        )?;
+        tx.execute(
+            "INSERT INTO book_details(book_id) VALUES(?1)",
+            [format!("book:{}", p.id)],
+        )?;
+        writing::snapshot_doc(
+            &tx,
+            &Document {
+                id: chapter,
+                scope_id: p.id.clone(),
+                kind: "chapter".into(),
+                title: "第一章".into(),
+                body: String::new(),
+                revision: 0,
+            },
         )?;
         tx.commit()?;
         Ok(p)
@@ -178,7 +213,7 @@ impl Store {
             title: "新对话".into(),
         };
         self.conn.execute(
-            "INSERT INTO conversations VALUES(?1,?2)",
+            "INSERT INTO conversations(id,title) VALUES(?1,?2)",
             params![p.id, p.title],
         )?;
         Ok(p)
@@ -189,7 +224,7 @@ impl Store {
     pub fn document_page(&self, kind: &str, scope: &str, after_id: &str) -> Result<Vec<Document>> {
         let sql = match kind {
             "chapter" => {
-                "SELECT id,project_id,'chapter',title,substr(body,1,160),revision FROM chapters WHERE project_id=?1 AND rowid>coalesce((SELECT rowid FROM chapters WHERE id=?2 AND project_id=?1),0) ORDER BY rowid LIMIT 100"
+                "SELECT id,project_id,'chapter',title,substr(body,1,160),revision FROM chapters WHERE project_id=?1 AND trashed=0 AND EXISTS(SELECT 1 FROM books b JOIN projects p ON p.id=b.project_id LEFT JOIN volumes v ON v.id=chapters.volume_id WHERE b.id=chapters.book_id AND b.trashed=0 AND p.trashed=0 AND (v.id IS NULL OR v.trashed=0)) AND rowid>coalesce((SELECT rowid FROM chapters WHERE id=?2 AND project_id=?1),0) ORDER BY rowid LIMIT 100"
             }
             "entity" => {
                 "SELECT id,world_id,kind,title,substr(body,1,160),revision FROM entries WHERE world_id=?1 AND trashed=0 AND canon_status='approved' AND author_secret=0 AND rowid>coalesce((SELECT rowid FROM entries WHERE id=?2 AND world_id=?1),0) ORDER BY rowid LIMIT 100"
@@ -203,7 +238,7 @@ impl Store {
             .collect::<rusqlite::Result<_>>()?)
     }
     pub fn document(&self, id: &str) -> Result<Document> {
-        self.conn.query_row("SELECT id,project_id,'chapter',title,body,revision FROM chapters WHERE id=?1 UNION ALL SELECT id,world_id,kind,title,body,revision FROM entries WHERE id=?1 AND trashed=0",[id],document_row).optional()?.ok_or(StoreError::NotFound)
+        self.conn.query_row("SELECT c.id,c.project_id,'chapter',c.title,c.body,c.revision FROM chapters c JOIN books b ON b.id=c.book_id JOIN projects p ON p.id=c.project_id LEFT JOIN volumes v ON v.id=c.volume_id WHERE c.id=?1 AND c.trashed=0 AND b.trashed=0 AND p.trashed=0 AND (v.id IS NULL OR v.trashed=0) UNION ALL SELECT n.id,b.project_id,n.kind,n.title,n.body,n.revision FROM writing_notes n JOIN books b ON b.id=n.book_id JOIN projects p ON p.id=b.project_id WHERE n.id=?1 AND n.trashed=0 AND b.trashed=0 AND p.trashed=0 UNION ALL SELECT id,world_id,kind,title,body,revision FROM entries WHERE id=?1 AND trashed=0",[id],document_row).optional()?.ok_or(StoreError::NotFound)
     }
     pub fn create_document(&mut self, scope: &str, kind: &str, title: &str) -> Result<Document> {
         valid_title(title)?;
@@ -214,22 +249,15 @@ impl Store {
         let book: String = self
             .conn
             .query_row(
-                "SELECT id FROM books WHERE project_id=?1 ORDER BY rowid LIMIT 1",
+                "SELECT id FROM books WHERE project_id=?1 AND trashed=0 ORDER BY position,id LIMIT 1",
                 [scope],
                 |r| r.get(0),
             )
             .optional()?
             .ok_or(StoreError::NotFound)?;
-        let item = id();
-        let tx = self.conn.transaction()?;
-        tx.execute(
-            "INSERT INTO chapters(id,project_id,title,book_id) VALUES(?1,?2,?3,?4)",
-            params![item, scope, title, book],
-        )?;
-        index_document(&tx, &item, "chapter", scope, title, "")?;
-        tx.commit()?;
-        self.document(&item)
+        self.create_book_chapter(&book, title)
     }
+
     pub fn save_document(
         &mut self,
         id: &str,
@@ -242,7 +270,12 @@ impl Store {
             return Err(StoreError::Invalid);
         }
         let old = self.document(id)?;
-        if old.kind != "chapter" {
+        let note: bool = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM writing_notes WHERE id=?1)",
+            [id],
+            |r| r.get(0),
+        )?;
+        if old.kind != "chapter" && !note {
             let mut entity = self.entity(id)?;
             entity.title = title.into();
             entity.body = body.into();
@@ -251,47 +284,10 @@ impl Store {
             return self.document(id);
         }
         let tx = self.conn.transaction()?;
-        let sql = if old.kind == "chapter" {
-            "UPDATE chapters SET title=?1,body=?2,revision=revision+1 WHERE id=?3 AND revision=?4"
-        } else {
-            "UPDATE entries SET title=?1,body=?2,revision=revision+1 WHERE id=?3 AND revision=?4"
-        };
-        if tx.execute(sql, params![title, body, id, revision])? != 1 {
-            return Err(StoreError::Conflict);
-        }
-        index_document(
-            &tx,
-            id,
-            if old.kind == "chapter" {
-                "chapter"
-            } else {
-                "entity"
-            },
-            &old.scope_id,
-            title,
-            body,
-        )?;
+        let next = writing::write_doc(&tx, &old, revision, title, body)?;
+        writing::prune_bases(&tx, id, next.revision)?;
         tx.commit()?;
-        self.document(id)
-    }
-    pub fn provider(&self) -> Result<Provider> {
-        Ok(self
-            .conn
-            .query_row("SELECT base_url,model FROM provider WHERE id=1", [], |r| {
-                Ok(Provider {
-                    base_url: r.get(0)?,
-                    model: r.get(1)?,
-                })
-            })
-            .optional()?
-            .unwrap_or(Provider {
-                base_url: "https://api.openai.com/v1".into(),
-                model: String::new(),
-            }))
-    }
-    pub fn save_provider(&mut self, base_url: &str, model: &str) -> Result<()> {
-        self.conn.execute("INSERT INTO provider VALUES(1,?1,?2) ON CONFLICT(id) DO UPDATE SET base_url=excluded.base_url,model=excluded.model",params![base_url,model])?;
-        Ok(())
+        Ok(next)
     }
     pub fn sqlite_version(&self) -> String {
         rusqlite::version().into()

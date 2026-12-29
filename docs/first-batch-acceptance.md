@@ -1,6 +1,6 @@
 # 第一批任务：本机验收记录
 
-日期：2026-12-27。范围为 [implementation-backlog.md](implementation-backlog.md) 的 A01–A05。本轮没有连接真机，也没有调用真实模型服务。按用户决定，先完成本机可验收项；真实服务单独保留待验收，不将本地 SSE 夹具当作真实服务证据。
+日期：2026-12-27。范围为 [implementation-backlog.md](implementation-backlog.md) 的 A01–A05。本机验收阶段未连接真机或真实模型服务；真实服务单独保留待验收，不将本地 SSE 夹具当作真实服务证据。
 
 本文件保留第一批完成时的记录；当前 schema v3、Kotlin 包路径与 0.2.0 构建结果见 [第二批验收](second-batch-acceptance.md)。第一批的性能、APK 摘要及清理数字是当时的快照。
 
@@ -8,10 +8,10 @@
 
 ## 逐项结果
 
-| 任务 | 本轮落地与验收证据 | 状态与剩余边界 |
+| 任务 | 实现与验收证据 | 状态与剩余边界 |
 |---|---|---|
-| A01 Android 容器 | 固定 Temurin 21.0.13.1+2、Gradle 9.7.1；debug、正式签名 release/R8、Android 测试 APK 构建通过；宿主 Kotlin→JNA→Rust 实际调用通过；模块 res/jniLibs 与 main 同层 | 本机通过；以前的设备记录见基础验证及签名文档，本轮新增页面需设备复验 |
-| A02 正式构建与新检出 | Gradle 任务生成绑定、编译宿主/ARM64、运行 Rust 回归；宿主工程显式依赖绑定生成。无旧 build/scripts/密钥的源码副本离线重建成功，136 个任务全部执行，宿主搜索/附件/备份闭环通过 | 本机通过；共享已安装工具链和下载依赖缓存，不代表无缓存联网安装已重新测试。CI 已加入宿主验收入口，本轮未推送或运行远端 CI |
+| A01 Android 容器 | 固定 Temurin 21.0.13.1+2、Gradle 9.7.1；debug、正式签名 release/R8、Android 测试 APK 构建通过；宿主 Kotlin→JNA→Rust 实际调用通过；模块 res/jniLibs 与 main 同层 | 本机通过；以前的设备记录见基础验证及签名文档，新增页面在该阶段仍需设备复验 |
+| A02 正式构建与新检出 | Gradle 任务生成绑定、编译宿主/ARM64、运行 Rust 回归；宿主工程显式依赖绑定生成。无旧 build/scripts/密钥的源码副本离线重建成功，136 个任务全部执行，宿主搜索/附件/备份闭环通过 | 本机通过；共享已安装工具链和下载依赖缓存，不代表无缓存联网安装已重新测试。CI 已加入宿主验收入口，该阶段未推送或运行远端 CI |
 | A03 存储、迁移、资产与备份 | schema v2，保留原始 v1 迁移；事务内更新正文/修订/两种索引；注入索引错误验证整体回滚。附件二进制、v1 数据迁移、备份删除后恢复及未来/损坏备份保护均通过 | 本机通过；密钥仍由 Android Keystore 管理，普通库/备份不存密钥。SAF 附件操作的设备体验待验收 |
 | A04 模型网络与协议 | 共享 HTTP 客户端；手填模型 ID；SSE BOM/CRLF/逐字节 UTF-8、慢流、正常结束、截断、请求中取消、总/空闲超时、鉴权/限流、模型列表与错误脱敏夹具通过；生成 POST 不自动重发 | 本地夹具通过；真实服务 TLS、兼容字段、鉴权与 usage 仍待实际连接验证 |
 | A05 独立对话 | 不依赖书籍的普通聊天；独立 attempt、模型/usage/时间/状态/无密钥请求快照持久化；停止、部分回复检查点、重试复用用户消息、重启恢复、40 条分页、基础 Markdown、UTF-16 增量获取。宿主完成→停止→重试→重新打开数据库验证通过 | 本机可验收项完成；**至少一次真实模型服务验证仍待验收，因此 A05 未完整关闭**。新 UI 的交互/长会话/设备生命周期待真机验收 |
@@ -63,7 +63,7 @@ cargo run -p lingchuang-store --example foundation_benchmark --release --locked 
 
 - `build/modules/app/outputs/apk/debug/app-debug.apk`。
 - `build/modules/app/outputs/apk/release/app-release.apk`。
-- `build/modules/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk`（仅编译，本轮未上机执行）。
+- `build/modules/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk`（该阶段仅编译，未上机执行）。
 - `build/modules/app/outputs/mapping/release/` 与 native 符号。
 - `build/modules/app/reports/lint-results-debug.html`、单元测试报告。
 - `build/reports/source-checkout-validation.json`、`source-checkout-build.log`。
@@ -71,14 +71,14 @@ cargo run -p lingchuang-store --example foundation_benchmark --release --locked 
 
 ## 许可证与清理
 
-后续按用户要求，根 [LICENSE](../LICENSE) 恢复为完整 AGPLv3 原文，仅替换应用附录中的项目名称、2026 年份与 YaeNovin and contributors 作者占位；正文条款保留。NOTICE 提供项目版权和实际源码地址。重复的 LICENSES 副本已移除，应用设置统一展示根 LICENSE。
+根 [LICENSE](../LICENSE) 使用完整 AGPLv3 原文，仅替换应用附录中的项目名称、2026 年份与 YaeNovin and contributors 作者占位；正文条款保留。NOTICE 提供项目版权和实际源码地址。重复的 LICENSES 副本已移除，应用设置统一展示根 LICENSE。
 
-执行 `toolchain/windows/Clean-Project.ps1 -Apply` 删除 33 个明确列出的过期/临时目标，共 **4.94 GiB**，其中本轮源码验证副本约 **3.49 GiB**，其余旧缓存、重复工具 ZIP、旧 native 检查副本和临时脚本约 **1.45 GiB**。明细保留于 `build/reports/cleanup.json`，所有列出的目标已确认删除。清理后仅剩当前三个 APK，无残留 `.part` 下载。
+执行 `toolchain/windows/Clean-Project.ps1 -Apply` 删除 33 个明确列出的过期/临时目标，共 **4.94 GiB**，其中源码验证副本约 **3.49 GiB**，其余旧缓存、重复工具 ZIP、旧 native 检查副本和临时脚本约 **1.45 GiB**。明细保留于 `build/reports/cleanup.json`，所有列出的目标已确认删除。清理后仅剩当前三个 APK，无残留 `.part` 下载。
 
-正式入口已迁入随源码分发的工具目录，移除了旧的本机 `scripts/`。保留固定 JDK/Gradle、Maven/Cargo 依赖缓存、当前构建产物、报告及 `.secrets/`；删除无用途 `.gitkeep`，修正文档旧路径。本轮更改仍在本地工作区，未提交或推送，安装包和密钥继续忽略。
+正式入口已迁入随源码分发的工具目录，移除了旧的本机 `scripts/`。保留固定 JDK/Gradle、Maven/Cargo 依赖缓存、当前构建产物、报告及 `.secrets/`；删除无用途 `.gitkeep`，修正文档旧路径。该阶段未包含提交或推送；后续设备及源码发布记录见[真机验收](device-acceptance.md)，安装包和密钥继续忽略。
 
 ## 后续验收
 
-1. 接入真实模型服务，验证正常回复、usage、停止/失败/重试和费用边界，记录服务协议/模型/日期；只在本机配置环境变量，不把密钥写进文档。已有显式执行入口 `cargo run -p lingchuang-conversation --example live_provider_check --locked`，需要 `LINGCHUANG_AI_BASE_URL`、`LINGCHUANG_AI_MODEL`、`LINGCHUANG_AI_API_KEY`；本轮未运行。
+1. 接入真实模型服务，验证正常回复、usage、停止/失败/重试和费用边界，记录服务协议/模型/日期；只在本机配置环境变量，不把密钥写进文档。已有显式执行入口 `cargo run -p lingchuang-conversation --example live_provider_check --locked`，需要 `LINGCHUANG_AI_BASE_URL`、`LINGCHUANG_AI_MODEL`、`LINGCHUANG_AI_API_KEY`；该阶段未运行。
 2. 真机重新连接后，复验新附件 SAF 导入导出、迁移升级、备份恢复、长会话分页、快速切页、后台/进程重启、IME composing 和正式版页面；沿用现有 instrumentation，并补充人工验收。此前真机结果不替代这些新增行为。
 3. 再推进 W01 共享世界/作品作用域、W02 类型化实体、W03 关系与反向引用；目前的分类条目、附件和搜索只是基础能力，没有宣称大型世界模型已完成。

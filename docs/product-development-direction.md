@@ -4,7 +4,7 @@
 
 当前阶段建议优先打通 **Android 容器 → 可靠存储 → 普通模型对话 → 世界资料 → 写作联动**。模型对话不依赖用户先建书；关系图不是世界资料的唯一入口；AI 建议不能直接成为正式设定。
 
-本文件是本轮审阅后的主方案。执行顺序见 [implementation-backlog.md](implementation-backlog.md)，开源组件取舍及来源见 [open-source-components.md](open-source-components.md)。此前目录、OpenJDK 与 Rust 优先的约定继续有效。
+本文件记录 2026-12-27 的产品与架构方案。执行顺序见 [implementation-backlog.md](implementation-backlog.md)，开源组件取舍及来源见 [open-source-components.md](open-source-components.md)。此前目录、OpenJDK 与 Rust 优先的约定继续有效。
 
 ## 1. 当前仓库审阅
 
@@ -15,11 +15,11 @@
 | 尚无产品 Android application module | [settings.gradle.kts](../settings.gradle.kts) 只包含 `:app-toolchain`；其插件为 Kotlin/JVM | 第一项交付应是可安装 APK，而不是继续增加仅宿主可运行的例子 |
 | 当时 Rust 业务仍是骨架 | 原 `app/main/core/rust/src/lib.rs` 只导出 `toolchain_echo`；现已拆分，参见 [目录约定](project-layout.md) | 当时写作功能是已确认需求，未作为已实现能力计算进度 |
 | 数据库、AI、产品 UI 尚未实现 | 对应 `data`、`ui`、`ai` 主要是目录与占位文件；根 workspace 只有 app 核心和 bindgen | 可在数据契约确定后统一实现，不需要迁就历史业务库 |
-| 工具链可用不等于手机应用可用 | 已有工具链记录包含宿主调用和 ARM64 编译；本轮 ADB 设备列表为空、AVD 列表为空 | JNI/JNA 加载、IME、后台恢复、字体、WebView 和性能都还需要设备验证 |
+| 工具链可用不等于手机应用可用 | 已有工具链记录包含宿主调用和 ARM64 编译；方案审阅时 ADB 设备列表为空、AVD 列表为空 | JNI/JNA 加载、IME、后台恢复、字体、WebView 和性能都还需要设备验证 |
 | 共享世界和普通聊天会引入新的作用域 | 现有评估主要围绕书籍与编辑器，没有实现对应数据库 | 现在就区分 World、Project、Book、Conversation，避免之后通过复制设定文本补救 |
-| 构建脚本按用户约定被忽略 | [.gitignore](../.gitignore) 包含 `/scripts/` 和 `/build/` | 保留该约定；进入正式工程时，把必需构建逻辑固化到可随源码分发的 Gradle/Cargo 任务与 CI 配置，不能把本地忽略脚本当作唯一交付入口 |
+| 本机脚本与缓存目录被忽略 | [.gitignore](../.gitignore) 包含 `/scripts/` 和 `/build/` | 保留该约定；进入正式工程时，把必需构建逻辑固化到可随源码分发的 Gradle/Cargo 任务与 CI 配置，不能把本地忽略脚本当作唯一交付入口 |
 
-上轮方案审阅未改动运行时代码。后续基础实现已经新增 Android application、存储、搜索、普通对话与编辑原型；本文性能数值仍是待验证门槛，实际结果单独记录。
+方案审阅阶段未改动运行时代码。后续基础实现已经新增 Android application、存储、搜索、普通对话与编辑原型；本文性能数值仍是待验证门槛，实际结果单独记录。
 
 ## 2. 产品入口与第一版边界
 
@@ -40,7 +40,7 @@
 ### 3.1 必须先落地的交互
 
 - 会话列表：新建、命名、搜索、置顶、归档、删除；支持没有任何项目或世界的普通会话。
-- 消息页：多行输入、发送、停止、复制、重新生成、错误后重试、查看本次模型；基础 Markdown、列表、代码块和表格。
+- 消息页：多行输入、发送、停止、复制、重新生成、错误后重试、查看当前模型；基础 Markdown、列表、代码块和表格。
 - 连接设置：提供商、协议类型、base URL、模型 ID、密钥是否已配置、连接探测；模型列表不可用时允许手动输入模型 ID。
 - 请求状态：等待、接收中、已完成、已停止、失败、不完整、拒绝/受限等状态应可区分；保留可恢复的未完成内容，按具体提供商语义处理撤销的输出。
 - 持久化：发送的用户消息、生成尝试、部分输出、最终消息与错误摘要可恢复；进程退出不把半条回复标成成功。
@@ -213,7 +213,7 @@ WebView 只用于独立的复杂视图。离线资源通过 WebViewAssetLoader �
 
 ## 9. 来源与核验范围
 
-本轮使用 AnySearch 和 DeepSeek Search 交叉及扩散检索，读取官方协议、项目 README 和许可证。AnySearch 初次连接失败，随后 batch_search/extract 成功。搜索摘要不直接当作库的 Android 实测证明。
+2026-12-27 选型审阅使用 AnySearch 和 DeepSeek Search 交叉及扩散检索，读取官方协议、项目 README 和许可证。AnySearch 初次连接失败，随后 batch_search/extract 成功。搜索摘要不直接当作库的 Android 实测证明。
 
 - **[S1]** [OpenAI streaming responses](https://developers.openai.com/api/docs/guides/streaming-responses?api-mode=responses)：语义事件、完成/失败/不完整，以及提前 EOF 的处理。
 - **[S2]** [Anthropic streaming messages](https://platform.claude.com/docs/en/build-with-claude/streaming)：content block、message_stop、流内错误与未知事件。
@@ -223,4 +223,4 @@ WebView 只用于独立的复杂视图。离线资源通过 WebViewAssetLoader �
 - **[S6]** [Android 本地 Web 内容](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content)：WebViewAssetLoader 与本地资源加载。
 - Markdown、图片、关系图、布局、富文本与 GIS 组件的原始项目/许可链接集中在 [open-source-components.md](open-source-components.md)。
 
-本轮是需求、现状及依赖选型审阅；没有把其他工程的存储/网络测试结果算作本项目已实现，也没有新增在线模型测试或 Android 性能结论。
+该阶段仅作需求、现状及依赖选型审阅；没有把其他工程的存储/网络测试结果算作本项目已实现，也没有新增在线模型测试或 Android 性能结论。

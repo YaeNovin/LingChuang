@@ -57,6 +57,8 @@ impl Store {
         )?;
         migration::migrate(&mut staged)?;
         world::validate_restored(&staged)?;
+        writing::validate_restored(&staged)?;
+        atlas::validate_restored(&staged)?;
         let bad: i64 = staged.query_row(
             "SELECT count(*) FROM assets WHERE length(bytes)<1 OR length(bytes)>8388608",
             [],

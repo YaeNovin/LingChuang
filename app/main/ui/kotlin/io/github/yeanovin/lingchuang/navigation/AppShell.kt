@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -25,14 +26,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer) }
     }
-    val nested = state.document != null || state.scopeId != null || state.conversationId != null
+    val nested = state.providerPage || state.document != null || state.scopeId != null || state.conversationId != null
     BackHandler(nested) { vm.back() }
     MaterialTheme(colorScheme = colors) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text(if (state.document != null) state.draftTitle else if (state.tab == 1 && world.entity != null) world.entity!!.title else if (state.scopeId != null) state.scopeTitle else listOf("创作", "世界", "对话", "设置")[state.tab]) }, navigationIcon = { if (nested) TextButton(onClick = vm::back) { Text("返回") } }) },
+            topBar = { TopAppBar(title = { Text(if (state.providerPage) "供应商设置" else if (state.document != null) state.draftTitle else if (state.tab == 1 && world.entity != null) world.entity!!.title else if (state.scopeId != null) state.scopeTitle else listOf("创作", "世界", "对话", "设置")[state.tab]) }, navigationIcon = { if (nested) TextButton(onClick = vm::back) { Text("返回") } }) },
             bottomBar = {
-                if (state.document == null && state.conversationId == null && !(state.tab == 1 && world.entity != null)) NavigationBar {
-                    listOf("创作", "世界", "对话", "设置").forEachIndexed { index, label -> NavigationBarItem(selected = state.tab == index, onClick = { vm.navigate(index) }, icon = { Text(label.take(1)) }, label = { Text(label) }) }
+                if (!state.providerPage && state.document == null && state.conversationId == null && !(state.tab == 1 && world.entity != null)) NavigationBar {
+                    listOf(Triple(2, "对话", R.drawable.nav_chat), Triple(0, "创作", R.drawable.nav_library), Triple(1, "世界", R.drawable.nav_world), Triple(3, "设置", R.drawable.nav_settings)).forEach { (index, label, icon) -> NavigationBarItem(selected = state.tab == index, onClick = { vm.navigate(index) }, icon = { Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(24.dp)) }, label = { Text(label) }) }
                 }
             },
         ) { padding ->
@@ -41,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
                     Surface(color = MaterialTheme.colorScheme.errorContainer) { Row(Modifier.fillMaxWidth().padding(12.dp)) { Text(message, Modifier.weight(1f)); TextButton(onClick = vm::dismissError) { Text("关闭") } } }
                 }
                 if (!state.ready) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("正在打开本地资料…", Modifier.padding(24.dp)) }
+                else if (state.providerPage) ProvidersScreen(state, vm)
                 else if (state.document != null) EditorScreen(state, vm)
                 else when (state.tab) {
                     0 -> LibraryScreen(state, vm)

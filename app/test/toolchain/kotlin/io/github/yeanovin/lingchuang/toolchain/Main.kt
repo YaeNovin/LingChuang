@@ -60,6 +60,8 @@ fun main() {
             val graphBackup = directory.resolve("world-backup.db"); core.backup(graphBackup.absolutePath); core.restore(graphBackup.absolutePath)
             check(core.entity(renamed.id).title == "改名后"); check(core.timeline(world.id, false, "").size == 1)
             println("Host typed world/book/entity/relation/event/privacy/rebuild/backup acceptance passed.")
+            thirdBatchAcceptance(core, directory)
+            fourthBatchAcceptance(core, directory)
         }
     } finally { directory.deleteRecursively() }
 }

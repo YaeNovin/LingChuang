@@ -8,6 +8,9 @@ pub struct SseDecoder {
     started: bool,
 }
 impl SseDecoder {
+    pub fn complete(&self) -> bool {
+        self.line.is_empty() && self.data.is_empty()
+    }
     pub fn feed(&mut self, bytes: &[u8]) -> Result<Vec<String>, AiError> {
         let mut events = Vec::new();
         for &byte in bytes {

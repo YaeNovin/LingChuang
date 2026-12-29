@@ -2,7 +2,7 @@
 
 本阶段建立可运行的单人离线基础：Rust 掌管 SQLite、索引、文本范围及生成请求；Kotlin/Compose 掌管页面、IME、Keystore、文件选择和生命周期。
 
-本轮第一批任务的当前证据见 [first-batch-acceptance.md](first-batch-acceptance.md)。下方“最初基础验证记录”保留之前的真机结果；本轮未连接真机，新增功能的设备体验及真实模型服务仍待验收。
+本文件记录 2026-12-27 的基础实现与验证。第一批本机验收见 [first-batch-acceptance.md](first-batch-acceptance.md)，下方“最初基础验证记录”保留初始真机结果；后续 schema v3 与页面设备复验分别见[第二批验收](second-batch-acceptance.md)和[真机验收](device-acceptance.md)。真实模型服务仍待验收。
 
 ## 中文搜索
 
@@ -16,7 +16,7 @@
 
 正文是唯一真源，NFC 仅用于派生索引；原文不被规范化。保存正文、修订号和两种索引位于同一事务。查询绑定参数，FTS 表达式转义为字面短语，不把作者输入解释成 FTS 运算符。搜索按作品/世界隔离，最多返回 100 条。
 
-已覆盖中文一/二/三字、人名、罕见字、emoji、引号、百分号、下划线、NUL 前后及规范等价组合音符。`EXPLAIN QUERY PLAN` 验证短词查询使用主键。本轮补充 501 篇文档的宿主基准及每页 100 条、160 标量预览；真实大型语料和手机性能仍待后续测量。短词倒排索引会增加写入与存储成本。
+已覆盖中文一/二/三字、人名、罕见字、emoji、引号、百分号、下划线、NUL 前后及规范等价组合音符。`EXPLAIN QUERY PLAN` 验证短词查询使用主键。第一批验收补充 501 篇文档的宿主基准及每页 100 条、160 标量预览；真实大型语料和手机性能仍待后续测量。短词倒排索引会增加写入与存储成本。
 
 ## Unicode 编辑契约
 
@@ -33,7 +33,7 @@ Java 字符串可能包含孤立代理项，Kotlin 在进入 UniFFI 的 UTF-8 �
 
 ## 持久化与对话
 
-SQLite 开启外键、WAL、FULL 同步与 busy timeout；未知来源/未来版本拒绝打开，不重置数据。正文以修订号防止陈旧保存覆盖。当前 schema 为 v2，保留 v1 的事务迁移。附件以受限 BLOB 与正文同库保存；SQLite online backup 同时包含正文、附件与普通配置。恢复先在临时磁盘数据库检查结构、完整性及外键，再替换活动数据库；损坏或未来版本不破坏当前数据。
+SQLite 开启外键、WAL、FULL 同步与 busy timeout；未知来源/未来版本拒绝打开，不重置数据。正文以修订号防止陈旧保存覆盖。第一批 schema 为 v2，保留 v1 的事务迁移；后续 v3 迁移见第二批验收。附件以受限 BLOB 与正文同库保存；SQLite online backup 同时包含正文、附件与普通配置。恢复先在临时磁盘数据库检查结构、完整性及外键，再替换活动数据库；损坏或未来版本不破坏当前数据。
 
 普通对话只发送当前会话消息，不自动发送世界条目或作品。首个协议为 Chat Completions，支持 SSE 分片、取消、部分结果与明确终态；POST 不自动重发。重试保留用户消息并创建新的 assistant/attempt，记录无密钥的上下文快照、模型、usage、时间和状态；消息分支/编辑重发尚未实现。独立定时检查点保存停流前的部分输出，进程重启将未完成消息标记为 interrupted。消息每页 40 条，UI 通过 UTF-16 增量获取流式正文。
 
@@ -67,7 +67,7 @@ CI 文件覆盖构建与宿主测试，真机结果以实际执行记录为准�
 | 模型服务 | Rust 与手机端使用 localhost SSE 夹具；未使用真实服务凭据，未进行收费请求 |
 | Android 页大小 | 手机实际为 4 KB；两份 APK 内的 Rust、JNA、AndroidX 原生库通过 16 KB ELF LOAD 对齐与 `zipalign -c -P 16 4` 静态检查；未在 16 KB 页设备运行 |
 | 构建 | 固定 Temurin 21.0.13.1+2、Gradle 9.7.1、AGP 9.3.3、R8 9.6.3；debug、release/R8/资源压缩均通过，完整缓存下可离线构建；Lint 为 0 错误、12 条警告，主要是 API/ABI 覆盖、图标样式及 KTX/版本目录建议 |
-| GitHub | 已配置 origin 与本地 `codex/android-foundation` 分支；未提交/推送本轮代码；CI 文件已加入，尚未在远程运行 |
+| GitHub | 已配置 origin 与本地 `codex/android-foundation` 分支；初始源码尚未提交/推送；CI 文件已加入，尚未在远程运行 |
 
 手机上的 `ActivityScenario.startActivitySync` 曾出现等待，改为测试通过设备 shell 启动，再以 Compose v2 测试 API 检查页面。此为测试入口适配，产品页面仍由原生 Activity/Compose 承担。InputConnection 组合输入已验证；厂商键盘的人工候选词体验、跨设备字体、长文性能、多 Android 版本及真实服务仍需继续验收。
 

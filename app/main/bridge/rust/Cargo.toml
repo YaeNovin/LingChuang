@@ -11,6 +11,7 @@ name = "lingchuang_ffi"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+lingchuang-writing = { path = "../../writing/rust" }
 uniffi.workspace = true
 lingchuang-text = { path = "../../text/rust" }
 lingchuang-store = { path = "../../data/rust" }

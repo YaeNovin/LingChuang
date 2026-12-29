@@ -94,6 +94,7 @@ fn paged_messages_and_previews_are_bounded_and_retries_do_not_duplicate_user() {
     let p = Provider {
         base_url: "https://provider.example/v1".into(),
         model: "fixture".into(),
+        ..Provider::default()
     };
     for i in 0..70 {
         let run = format!("run-{i}");

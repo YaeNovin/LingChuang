@@ -6,7 +6,13 @@ use std::{
     sync::{Arc, Mutex},
 };
 uniffi::setup_scaffolding!();
+mod assistant;
+mod atlas;
+mod branches;
+mod context;
+mod providers;
 mod world;
+mod writing;
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum AppError {
@@ -80,6 +86,22 @@ impl From<db::Message> for ChatItem {
 pub struct ProviderSettings {
     pub base_url: String,
     pub model: String,
+    pub id: String,
+    pub protocol: String,
+    pub parameters_json: String,
+    pub stream: bool,
+}
+impl From<db::Provider> for ProviderSettings {
+    fn from(p: db::Provider) -> Self {
+        Self {
+            base_url: p.base_url,
+            model: p.model,
+            id: p.id,
+            protocol: p.protocol,
+            parameters_json: p.parameters_json,
+            stream: p.stream,
+        }
+    }
 }
 #[derive(Clone, uniffi::Record)]
 pub struct TextMetrics {
@@ -170,6 +192,12 @@ pub struct MessagePage {
 }
 #[derive(Clone, uniffi::Record)]
 pub struct AttemptInfo {
+    pub profile_id: String,
+    pub protocol: String,
+    pub parameters_json: String,
+    pub stream: bool,
+    pub base_url: String,
+    pub context_id: String,
     pub id: String,
     pub message_id: String,
     pub retry_of: String,
@@ -399,15 +427,13 @@ impl AppClient {
             .map_err(error)?
             .provider()
             .map_err(error)?;
-        Ok(ProviderSettings {
-            base_url: p.base_url,
-            model: p.model,
-        })
+        Ok(p.into())
     }
     pub fn save_provider(&self, base_url: String, model: String) -> Result<()> {
         lingchuang_ai::validate(&lingchuang_ai::Config {
             base_url: base_url.clone(),
             model: model.clone(),
+            ..lingchuang_ai::Config::default()
         })
         .map_err(error)?;
         self.store
@@ -469,7 +495,12 @@ impl AppClient {
             .message_page(&conversation_id, before_seq, 40)
             .map_err(error)?;
         let cursor = rows.first().map(|(seq, _)| *seq).unwrap_or(0);
-        let has_more = rows.len() == 40;
+        let has_more = self
+            .store
+            .lock()
+            .map_err(error)?
+            .has_older_message(&conversation_id, cursor)
+            .map_err(error)?;
         Ok(MessagePage {
             items: rows.into_iter().map(|(_, m)| m.into()).collect(),
             before_seq: cursor,
@@ -484,6 +515,12 @@ impl AppClient {
             .attempt(&id)
             .map_err(error)?;
         Ok(AttemptInfo {
+            profile_id: a.profile_id,
+            protocol: a.protocol,
+            parameters_json: a.parameters_json,
+            stream: a.stream,
+            base_url: a.base_url,
+            context_id: a.context_id,
             id: a.id,
             message_id: a.message_id,
             retry_of: a.retry_of,

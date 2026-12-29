@@ -1,30 +1,64 @@
-//! Chat Completions transport. No world or chapter storage access exists here.
-use futures_util::StreamExt;
-use reqwest::{
-    Client, Url,
-    header::{AUTHORIZATION, HeaderValue},
-};
-use serde::Serialize;
-use serde_json::{Value, json};
+//! Text generation transports. No project or world storage access exists here.
+use reqwest::{Client, Url, header::HeaderValue};
+use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
-use zeroize::Zeroizing;
-
 pub use tokio_util::sync::CancellationToken as CancelToken;
+use zeroize::Zeroizing;
+mod protocol;
+#[cfg(test)]
+mod protocol_tests;
+mod response;
 mod sse;
-use sse::SseDecoder;
 #[cfg(test)]
 mod tests;
+mod transport;
 #[derive(Clone, Serialize)]
 pub struct ChatMessage {
     pub role: String,
     pub content: String,
 }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Protocol {
+    #[default]
+    OpenaiChat,
+    OpenaiResponses,
+    Anthropic,
+    Google,
+}
+impl Protocol {
+    pub fn parse(value: &str) -> Result<Self, AiError> {
+        match value {
+            "openai_chat" => Ok(Self::OpenaiChat),
+            "openai_responses" => Ok(Self::OpenaiResponses),
+            "anthropic" => Ok(Self::Anthropic),
+            "google" => Ok(Self::Google),
+            _ => Err(AiError::InvalidConfig),
+        }
+    }
+}
 #[derive(Clone)]
 pub struct Config {
     pub base_url: String,
     pub model: String,
+    pub protocol: Protocol,
+    pub provider_id: String,
+    pub parameters_json: String,
+    pub stream: bool,
+}
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            base_url: String::new(),
+            model: String::new(),
+            protocol: Protocol::default(),
+            provider_id: "openai".into(),
+            parameters_json: "{}".into(),
+            stream: true,
+        }
+    }
 }
 #[derive(Clone, Debug)]
 pub enum Event {
@@ -52,37 +86,6 @@ pub enum AiError {
     #[error("回复超过当前长度限制")]
     TooLarge,
 }
-pub fn validate(config: &Config) -> Result<Url, AiError> {
-    if config.base_url.len() > 4096 || config.model.len() > 512 {
-        return Err(AiError::InvalidConfig);
-    }
-    let base = config.base_url.trim_end_matches('/');
-    let u = Url::parse(base).map_err(|_| AiError::InvalidConfig)?;
-    let loopback = matches!(
-        u.host_str(),
-        Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
-    );
-    if (u.scheme() != "https" && !(u.scheme() == "http" && loopback))
-        || !u.username().is_empty()
-        || u.password().is_some()
-        || u.query().is_some()
-        || u.fragment().is_some()
-        || config.model.trim().is_empty()
-        || u.host_str().is_none()
-    {
-        return Err(AiError::InvalidConfig);
-    }
-    Url::parse(&format!("{base}/chat/completions")).map_err(|_| AiError::InvalidConfig)
-}
-
-async fn emit(
-    tx: &mpsc::Sender<Event>,
-    event: Event,
-    cancel: &CancellationToken,
-) -> Result<(), AiError> {
-    tokio::select! {_=cancel.cancelled()=>Err(AiError::Cancelled),r=tx.send(event)=>r.map_err(|_|AiError::Cancelled)}
-}
-
 fn client() -> Result<Client, AiError> {
     static CLIENT: std::sync::OnceLock<Result<Client, AiError>> = std::sync::OnceLock::new();
     CLIENT.get_or_init(build_client).clone()
@@ -114,54 +117,15 @@ fn authorization(key: &str) -> Result<HeaderValue, AiError> {
     Ok(auth)
 }
 
-pub async fn models(config: Config, key: Zeroizing<String>) -> Result<Vec<String>, AiError> {
-    validate(&config)?;
-    let url = format!("{}/models", config.base_url.trim_end_matches('/'));
-    let response = client()?
-        .get(url)
-        .header(AUTHORIZATION, authorization(&key)?)
-        .timeout(Duration::from_secs(20))
-        .send()
-        .await
-        .map_err(|e| {
-            if e.is_timeout() {
-                AiError::Timeout
-            } else {
-                AiError::Network
-            }
-        })?;
-    if !response.status().is_success() {
-        return Err(AiError::Http(response.status().as_u16()));
-    }
-    let mut stream = response.bytes_stream();
-    let mut body = Vec::new();
-    while let Some(part) = stream.next().await {
-        let part = part.map_err(|e| {
-            if e.is_timeout() {
-                AiError::Timeout
-            } else {
-                AiError::Network
-            }
-        })?;
-        if body.len() + part.len() > 1_000_000 {
-            return Err(AiError::TooLarge);
-        }
-        body.extend_from_slice(&part);
-    }
-    let value: Value = serde_json::from_slice(&body).map_err(|_| AiError::Protocol)?;
-    let data = value["data"].as_array().ok_or(AiError::Protocol)?;
-    let mut ids = data
-        .iter()
-        .filter_map(|m| m["id"].as_str())
-        .filter(|id| id.len() <= 512)
-        .take(1000)
-        .map(str::to_owned)
-        .collect::<Vec<_>>();
-    ids.sort();
-    ids.dedup();
-    Ok(ids)
+pub fn validate(config: &Config) -> Result<Url, AiError> {
+    protocol::validate(config, true)
 }
-
+pub fn validate_connection(config: &Config) -> Result<(), AiError> {
+    protocol::validate(config, false).map(|_| ())
+}
+pub async fn models(config: Config, key: Zeroizing<String>) -> Result<Vec<String>, AiError> {
+    transport::models(config, key).await
+}
 pub async fn generate(
     config: Config,
     key: Zeroizing<String>,
@@ -189,87 +153,14 @@ async fn generate_with_limits(
     total_timeout: Duration,
     idle_timeout: Duration,
 ) -> Result<(), AiError> {
-    if cancel.is_cancelled() {
-        return Err(AiError::Cancelled);
-    }
-    let url = validate(&config)?;
-    let request = client()?
-        .post(url)
-        .timeout(total_timeout)
-        .header(AUTHORIZATION, authorization(&key)?)
-        .json(&json!({"model":config.model,"messages":messages,"stream":true}));
-    let response = tokio::select! {_=cancel.cancelled()=>return Err(AiError::Cancelled),r=request.send()=>r.map_err(|e|if e.is_timeout(){AiError::Timeout}else{AiError::Network})?};
-    if !response.status().is_success() {
-        return Err(AiError::Http(response.status().as_u16()));
-    }
-    let mut stream = response.bytes_stream();
-    let mut decoder = SseDecoder::default();
-    let mut finished = false;
-    let mut total = 0usize;
-    loop {
-        let next = tokio::select! {_=cancel.cancelled()=>return Err(AiError::Cancelled),r=tokio::time::timeout(idle_timeout,stream.next())=>r.map_err(|_|AiError::Timeout)?};
-        let Some(bytes) = next else { break };
-        let bytes = bytes.map_err(|e| {
-            if e.is_timeout() {
-                AiError::Timeout
-            } else {
-                AiError::Network
-            }
-        })?;
-        for data in decoder.feed(&bytes)? {
-            if data == "[DONE]" {
-                return if finished {
-                    Ok(())
-                } else {
-                    Err(AiError::Incomplete)
-                };
-            }
-            let value: Value = serde_json::from_str(&data).map_err(|_| AiError::Protocol)?;
-            if value.get("error").is_some() {
-                return Err(AiError::Protocol);
-            }
-            if let Some(usage) = value.get("usage").filter(|x| !x.is_null()) {
-                emit(
-                    &tx,
-                    Event::Usage {
-                        input: usage["prompt_tokens"].as_u64().unwrap_or(0),
-                        output: usage["completion_tokens"].as_u64().unwrap_or(0),
-                    },
-                    &cancel,
-                )
-                .await?;
-            }
-            if let Some(choices) = value["choices"].as_array() {
-                for choice in choices
-                    .iter()
-                    .filter(|x| x["index"].as_u64().unwrap_or(0) == 0)
-                {
-                    if choice["delta"]["refusal"]
-                        .as_str()
-                        .is_some_and(|s| !s.is_empty())
-                    {
-                        return Err(AiError::Refused);
-                    }
-                    if let Some(text) = choice["delta"]["content"].as_str() {
-                        total += text.len();
-                        if total > 2_000_000 {
-                            return Err(AiError::TooLarge);
-                        }
-                        if !text.is_empty() {
-                            emit(&tx, Event::Text(text.into()), &cancel).await?;
-                        }
-                    }
-                    if let Some(reason) = choice["finish_reason"].as_str() {
-                        match reason {
-                            "stop" => finished = true,
-                            "length" => return Err(AiError::Incomplete),
-                            "content_filter" => return Err(AiError::Refused),
-                            _ => return Err(AiError::Protocol),
-                        }
-                    }
-                }
-            }
-        }
-    }
-    Err(AiError::Incomplete)
+    transport::generate(
+        config,
+        key,
+        messages,
+        cancel,
+        tx,
+        total_timeout,
+        idle_timeout,
+    )
+    .await
 }

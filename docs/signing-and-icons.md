@@ -37,7 +37,7 @@ $secret = Import-Clixml .secrets/android-release/password.dpapi.clixml
 
 ## 图标来源与尺寸
 
-原始图形来自用户提供的 `icon.svg`，完整保存在 `app/design/icon/icon.svg`；SVG 作为美术素材处理，不作为命令或构建脚本执行。保留原笔、花和蓝金渐变，单独移除白色底板后将透明前景放在自适应安全区；白色背景独立交给 Android。未给自适应图层预先加圆角或阴影，形状由系统启动器决定。
+原始图形完整保存在 `app/design/icon/icon.svg`；SVG 作为美术素材处理，不作为命令或构建脚本执行。保留原笔、花和蓝金渐变，单独移除白色底板后将透明前景放在自适应安全区；白色背景独立交给 Android。未给自适应图层预先加圆角或阴影，形状由系统启动器决定。
 
 | 密度 | 普通/圆形图标 px | 自适应前景/单色图层 px |
 |---|---|---|
@@ -61,7 +61,7 @@ Android 8–12 使用 `mipmap-anydpi-v26` 的前景/背景；Android 13+ 使用 
 
 规范来源：[Android 自适应图标](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)。
 
-## 本轮验证
+## 签名与图标验证
 
 - keytool 校验别名、RSA 位数、DN、有效期及证书指纹；重复运行初始化脚本复用同一密钥。
 - 正式 APK 经 `apksigner verify --min-sdk-version 21 --verbose --print-certs` 确认 v1/v2/v3 均为 true，v4 为 false。默认按 minSdk 26 验证时会跳过 v1；这不表示 APK 缺少 JAR 签名，测试参数也不改变应用最低系统要求。

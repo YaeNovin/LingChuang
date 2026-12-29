@@ -30,3 +30,7 @@ The full terms and project details in LICENSE apply
 to LingChuang, not as a replacement for upstream
 component licenses. Build/release documentation records the resolved dependency
 license inventory. Source: https://github.com/YaeNovin/LingChuang.
+
+## 应用功能图标
+
+底部导航使用 Google Material Symbols Rounded 的轮廓图形（Apache-2.0）；彩色功能图标使用 Microsoft Fluent Emoji Flat（MIT，Copyright (c) Microsoft Corporation）。固定来源和完整许可见 [app/design/icons/NOTICE.md](app/design/icons/NOTICE.md)，相同许可文件随应用分发。其余预选图标未加入应用运行时。

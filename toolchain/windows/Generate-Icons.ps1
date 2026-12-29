@@ -9,3 +9,6 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'toolchain/icons/package.json'), 
 if ($LASTEXITCODE -ne 0) { throw 'Icon tool installation failed.' }
 & node (Join-Path $projectRoot 'toolchain/icons/generate-icons.mjs')
 if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
+
+& node (Join-Path $projectRoot "toolchain/icons/generate-feature-icons.mjs")
+if ($LASTEXITCODE -ne 0) { throw "Feature icon generation failed." }

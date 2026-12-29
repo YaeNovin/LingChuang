@@ -79,7 +79,8 @@ fn attempt_retry_delta_checkpoint_and_restart() {
     let db = store.lock().unwrap();
     let items = db.messages(&conversation.id).unwrap();
     assert_eq!(items.iter().filter(|m| m.role == "user").count(), 1);
-    assert_eq!(items.len(), 3);
+    assert_eq!(items.len(), 2);
+    assert_eq!(db.branches(&conversation.id, 0).unwrap().len(), 2);
     let a = db.attempt(&second).unwrap();
     assert_eq!(a.retry_of, first);
     assert_eq!(a.input_tokens, 9);
@@ -90,7 +91,8 @@ fn attempt_retry_delta_checkpoint_and_restart() {
     drop(store);
     let db = Store::open(&path).unwrap();
     assert_eq!(db.attempt(&second).unwrap().status, "complete");
-    assert_eq!(db.messages(&conversation.id).unwrap().len(), 3);
+    assert_eq!(db.messages(&conversation.id).unwrap().len(), 2);
+    assert_eq!(db.branches(&conversation.id, 0).unwrap().len(), 2);
     for file in std::fs::read_dir(dir.path()).unwrap() {
         let bytes = std::fs::read(file.unwrap().path()).unwrap();
         assert!(!bytes.windows(19).any(|w| w == b"private-fixture-key"));

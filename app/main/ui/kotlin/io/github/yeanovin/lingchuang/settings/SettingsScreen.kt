@@ -21,9 +21,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable fun SettingsScreen(state: AppState, vm: AppViewModel) {
-    var base by remember(state.baseUrl) { mutableStateOf(state.baseUrl) }
-    var model by remember(state.model) { mutableStateOf(state.model) }
-    val key = rememberTextFieldState()
     var restoreConfirmation by remember { mutableStateOf(false) }
     var legal by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -32,13 +29,9 @@ import kotlinx.coroutines.withContext
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { it?.let(vm::exportBackup) }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::restoreBackup) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("模型连接", style = MaterialTheme.typography.titleLarge)
-        Text("Chat Completions 兼容协议 · 密钥仅保存在此设备")
-        OutlinedTextField(base, { base = it }, label = { Text("基础地址（含 /v1 等服务路径）") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(model, { model = it }, label = { Text("模型 ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedSecureTextField(state = key, label = { Text(if (state.hasKey) "密钥已配置，留空保留" else "API 密钥") }, modifier = Modifier.fillMaxWidth(), textObfuscationMode = TextObfuscationMode.Hidden)
-        Row { Button(onClick = { vm.saveProvider(base, model, key.text.toString()); key.edit { replace(0, length, "") } }, enabled = base.isNotBlank() && model.isNotBlank()) { Text("保存连接") }; TextButton(onClick = vm::clearKey, enabled = state.hasKey) { Text("移除密钥") } }
-        OutlinedButton(onClick = vm::probeProvider, enabled = state.hasKey && !state.probing) { Text(if (state.probing) "检查中…" else "测试已保存连接") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { FeatureIcon(R.drawable.feature_inspiration); Text("模型服务", style = MaterialTheme.typography.titleLarge) }
+        Text("独立配置供应商、协议、参数与模型；密钥仅保存在此设备。")
+        OutlinedButton(onClick = vm::openProviders) { Text("供应商设置") }
         HorizontalDivider()
         Text("外观", style = MaterialTheme.typography.titleLarge)
         Row { listOf("system" to "跟随系统", "light" to "浅色", "dark" to "深色").forEach { (value, title) -> FilterChip(selected = state.theme == value, onClick = { vm.theme(value) }, label = { Text(title) }, modifier = Modifier.padding(end = 6.dp)) } }
@@ -52,6 +45,9 @@ import kotlinx.coroutines.withContext
         Text("Copyright © 2026 YaeNovin and contributors.\nAGPL-3.0-only · 本软件不提供保证。")
         TextButton(onClick = { openLegal("LICENSE") }) { Text("查看 AGPLv3 完整条款") }
         TextButton(onClick = { openLegal("THIRD_PARTY_NOTICES.md") }) { Text("第三方组件说明") }
+        TextButton(onClick = { openLegal("icon-licenses/NOTICE.md") }) { Text("图标来源与许可") }
+        TextButton(onClick = { openLegal("icon-licenses/LICENSE-MaterialSymbols.txt") }) { Text("Material Symbols 许可原文") }
+        TextButton(onClick = { openLegal("icon-licenses/LICENSE-FluentEmoji.txt") }) { Text("Fluent Emoji 许可原文") }
         TextButton(onClick = { openLegal("DEPENDENCY_LICENSES.txt") }) { Text("依赖版本与许可原文") }
         TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/YaeNovin/LingChuang"))) }) { Text("GitHub 源码") }
         Spacer(Modifier.height(16.dp))

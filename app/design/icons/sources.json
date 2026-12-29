@@ -1,0 +1,98 @@
+{
+  "material_symbols": {
+    "prefix": "material-symbols",
+    "label": "Material Symbols · Material 3 基线",
+    "group": "line",
+    "package": "@iconify-json/material-symbols",
+    "version": "1.2.103",
+    "tarball": "https://registry.npmjs.org/@iconify-json/material-symbols/-/material-symbols-1.2.103.tgz",
+    "integrity": "sha512-nRhouSM+NY1KxV6ry2tvn1Tyoo+4V/N077rxOpsS0V09Ml4h1XorbccfWx5B9SQElQLvq6QHYkE1mb039j3gwQ==",
+    "upstream": {
+      "name": "Google",
+      "url": "https://github.com/google/material-design-icons"
+    },
+    "license": {
+      "title": "Apache 2.0",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/google/material-design-icons/blob/master/LICENSE"
+    },
+    "icons": [
+      {
+        "name": "chat-outline-rounded",
+        "file": "assets/material-symbols--chat-outline-rounded.svg",
+        "width": 24,
+        "height": 24,
+        "sha256": "3a044317e658a9af3d461833cc4fb0737b6c0a6d4c1eafc22b10823810ef1809"
+      },
+      {
+        "name": "menu-book-outline-rounded",
+        "file": "assets/material-symbols--menu-book-outline-rounded.svg",
+        "width": 24,
+        "height": 24,
+        "sha256": "7fe0ecdcc6e70855ae9eac814143a5264bac7d298057db1078224fefed67a9cf"
+      },
+      {
+        "name": "public-outline-rounded",
+        "file": "assets/material-symbols--public-outline-rounded.svg",
+        "width": 24,
+        "height": 24,
+        "sha256": "520f22813efddb40bcf5e9a32ac16eb3bdbc1565c62065e1a76fbde523e44505"
+      },
+      {
+        "name": "settings-outline-rounded",
+        "file": "assets/material-symbols--settings-outline-rounded.svg",
+        "width": 24,
+        "height": 24,
+        "sha256": "1c0ac244ca491da49ab6322b31833641f5865b1cd40f0cf4aaf61fcd35da5876"
+      }
+    ]
+  },
+  "fluent_emoji": {
+    "prefix": "fluent-emoji-flat",
+    "label": "Fluent Emoji Flat",
+    "group": "color",
+    "package": "@iconify-json/fluent-emoji-flat",
+    "version": "1.2.6",
+    "tarball": "https://registry.npmjs.org/@iconify-json/fluent-emoji-flat/-/fluent-emoji-flat-1.2.6.tgz",
+    "integrity": "sha512-RY47RgPb47fYUiyrA64sIOL0+UU02s29sXpNBbIQRBUlPlfNFTKUmZDERGuxDs/7yNGWqQYvuaSYM1M4fRXlUw==",
+    "upstream": {
+      "name": "Microsoft Corporation",
+      "url": "https://github.com/microsoft/fluentui-emoji"
+    },
+    "license": {
+      "title": "MIT",
+      "spdx": "MIT",
+      "url": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE"
+    },
+    "icons": [
+      {
+        "name": "memo",
+        "file": "assets/fluent-emoji-flat--memo.svg",
+        "width": 32,
+        "height": 32,
+        "sha256": "066cbb81aaa907bc5ed665025924136bbba34cea86be78bd268bb9acee9a63f8"
+      },
+      {
+        "name": "open-book",
+        "file": "assets/fluent-emoji-flat--open-book.svg",
+        "width": 32,
+        "height": 32,
+        "sha256": "1b78d8ec9f4e8a9b6e184e04d3f2872755140c96a9606399712131b93f0d7ee4"
+      },
+      {
+        "name": "globe-showing-europe-africa",
+        "file": "assets/fluent-emoji-flat--globe-showing-europe-africa.svg",
+        "width": 32,
+        "height": 32,
+        "sha256": "ad8427e4e5e35ef08017f7763feb39f6ba247e8d64596a745072de36793a8db6"
+      },
+      {
+        "name": "sparkles",
+        "file": "assets/fluent-emoji-flat--sparkles.svg",
+        "width": 32,
+        "height": 32,
+        "sha256": "e8b781a0603b7a1216a051bfbd0134a5e9a0e94646e97ef45bdfddb1c3875bbb"
+      }
+    ]
+  }
+}

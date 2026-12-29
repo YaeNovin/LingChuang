@@ -1,5 +1,5 @@
 [workspace]
-members = ["app/main/bridge/rust", "app/main/text/rust", "app/main/world/rust", "app/main/data/rust", "app/main/conversation/rust", "ai/main/provider/rust", "app/test/toolchain/rust/bindgen"]
+members = ["app/main/bridge/rust", "app/main/text/rust", "app/main/world/rust", "app/main/data/rust", "app/main/conversation/rust", "app/main/context/rust", "app/main/writing/rust", "ai/main/provider/rust", "app/test/toolchain/rust/bindgen"]
 resolver = "2"
 
 [workspace.package]

@@ -1,10 +1,11 @@
 use super::*;
 use lingchuang_text::nfc;
 use lingchuang_world::{canonical_kind, templates, validate_entity, validate_event};
-mod books;
 mod entities;
+mod proposals;
+pub use proposals::{ProposalChange, ProposalReceipt};
 mod events;
-mod relations;
+pub(crate) mod relations;
 mod search;
 mod validation;
 pub(super) use validation::validate_restored;
@@ -42,7 +43,7 @@ fn entity_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Entity> {
         trashed: r.get(15)?,
     })
 }
-fn read_entity(conn: &Connection, id: &str) -> Result<Entity> {
+pub(crate) fn read_entity(conn: &Connection, id: &str) -> Result<Entity> {
     conn.query_row(
         &format!("SELECT {COLUMNS} FROM entries WHERE id=?1"),
         [id],
@@ -71,7 +72,7 @@ fn optional_link(conn: &Connection, id: &str, world: &str, continuity: &str) -> 
         check_link(conn, id, world, continuity)
     }
 }
-fn optional_id(id: &str) -> Option<&str> {
+pub(crate) fn optional_id(id: &str) -> Option<&str> {
     if id.is_empty() { None } else { Some(id) }
 }
 fn snapshot(tx: &Transaction<'_>, e: &Entity) -> Result<()> {
@@ -140,6 +141,17 @@ pub(super) fn initialize_world(tx: &Transaction<'_>, world: &str) -> Result<()> 
         "INSERT OR IGNORE INTO continuities VALUES(?1,?2,'主线')",
         params![format!("continuity:{world}"), world],
     )?;
+    // Older migration stages have not created the atlas tables yet.
+    if tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='world_branches')",
+        [],
+        |r| r.get::<_, bool>(0),
+    )? {
+        tx.execute(
+            "INSERT OR IGNORE INTO world_branches VALUES(?1,?2,'主线',NULL,0,?3)",
+            params![format!("continuity:{world}"), world, now_ms()],
+        )?;
+    }
     for (code, label, inverse, directed) in [
         ("related", "关联", "关联", false),
         ("member", "隶属", "成员", true),

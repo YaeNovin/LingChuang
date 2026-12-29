@@ -1,6 +1,6 @@
 # 第二批世界资料：实现与本机验收
 
-日期：2026-12-27。对应 [implementation-backlog.md](implementation-backlog.md) 的 W01–W06，应用版本 **0.2.0 / versionCode 2**，SQLite schema **v3**。本轮完成本机实现、宿主验收和 Android 构建；没有连接真机或真实模型服务，不将编译结果算作新增页面的设备验收。
+日期：2026-12-27。对应 [implementation-backlog.md](implementation-backlog.md) 的 W01–W06，应用版本 **0.2.0 / versionCode 2**，SQLite schema **v3**。该日期的验收覆盖本机实现、宿主测试和 Android 构建；未连接真机或真实模型服务，不将编译结果算作新增页面的设备验收。
 
 本文件保留第二批本机验收快照。随后已完成 API36 真机的 9 项产品测试、升级/恢复核对及正式版运行，最新范围与剩余项见 [真机验收](device-acceptance.md)。
 
@@ -57,7 +57,7 @@ v1/v2 原库按事务迁移到 v3，原项目获得默认书籍，原世界获�
 - 固定 Temurin **21.0.13.1+2**、Gradle **9.7.1** 下，debug、正式签名 release/R8、Android 测试 APK、Lint 通过，最终构建耗时约 2m09s。
 - Lint **0 错误、18 警告**，仍为 target API/ChromeOS ABI、图标资源及 KTX/版本目录建议；Gradle 10 弃用提示仍保留。
 - 最终 release 的 **v1/v2/v3** 均通过；debug 沿用原证书。两个 APK 的三个 ARM64 库及 ZIP 通过 **16 KB 静态对齐**。未在 16 KB 页设备运行。
-- instrumentation 共 **6 项已编译，未执行**，包含新增 WorldDeviceTest；本轮没有连接设备。
+- instrumentation 共 **6 项已编译，未执行**，包含新增 WorldDeviceTest；该阶段没有连接设备。
 
 构建日志为 `build/reports/second-batch-build.log`，产物摘要与证书为 `second-batch-artifacts.json`、`second-batch-signing-*.txt`。当前安装包：
 
@@ -65,7 +65,7 @@ v1/v2 原库按事务迁移到 v3，原项目获得默认书籍，原世界获�
 - `build/modules/app/outputs/apk/release/app-release.apk`。
 - `build/modules/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk`。
 
-映射、原生符号与测试报告保留在 `build/modules/app/`。本轮未提交、推送或运行远端 CI；密钥和 APK 继续忽略提交。
+映射、原生符号与测试报告保留在 `build/modules/app/`。该本机验收阶段未包含提交、推送或远端 CI；后续设备与发布记录见[真机验收](device-acceptance.md)。密钥和 APK 继续忽略提交。
 
 ## 性能与查询计划
 

@@ -1,4 +1,6 @@
+use super::sse::SseDecoder;
 use super::*;
+use serde_json::Value;
 #[tokio::test]
 async fn timeout_rate_limit_and_no_automatic_post_retry() {
     for (header_delay, idle) in [(true, false), (false, true)] {
@@ -18,6 +20,7 @@ async fn timeout_rate_limit_and_no_automatic_post_retry() {
             Config {
                 base_url: format!("http://{address}/v1"),
                 model: "fixture".into(),
+                ..Config::default()
             },
             Zeroizing::new("key".into()),
             vec![],
@@ -57,6 +60,7 @@ async fn timeout_rate_limit_and_no_automatic_post_retry() {
         Config {
             base_url: format!("http://{address}/v1"),
             model: "fixture".into(),
+            ..Config::default()
         },
         Zeroizing::new("key".into()),
         vec![],
@@ -99,6 +103,7 @@ async fn slow_byte_stream_and_partial_cancellation() {
         Config {
             base_url: format!("http://{address}/v1"),
             model: "fixture".into(),
+            ..Config::default()
         },
         Zeroizing::new("key".into()),
         vec![],
@@ -137,7 +142,8 @@ fn transport_rules_do_not_relax_tls_or_accept_credentials_in_url() {
         assert!(
             validate(&Config {
                 base_url: base.into(),
-                model: "fixture".into()
+                model: "fixture".into(),
+                ..Config::default()
             })
             .is_err()
         )
@@ -145,7 +151,8 @@ fn transport_rules_do_not_relax_tls_or_accept_credentials_in_url() {
     assert!(
         validate(&Config {
             base_url: "http://127.0.0.1:1234/v1".into(),
-            model: "fixture".into()
+            model: "fixture".into(),
+            ..Config::default()
         })
         .is_ok()
     );
@@ -198,6 +205,7 @@ async fn streaming_completion_truncation_and_error_redaction() {
             Config {
                 base_url: base,
                 model: "fixture".into(),
+                ..Config::default()
             },
             Zeroizing::new("fixture-key".into()),
             vec![],
@@ -218,6 +226,7 @@ async fn streaming_completion_truncation_and_error_redaction() {
         Config {
             base_url: base,
             model: "fixture".into(),
+            ..Config::default()
         },
         Zeroizing::new("fixture-key".into()),
         vec![],
@@ -238,6 +247,7 @@ async fn cancellation_is_explicit() {
         Config {
             base_url: "http://127.0.0.1:1/v1".into(),
             model: "fixture".into(),
+            ..Config::default()
         },
         Zeroizing::new("fixture".into()),
         vec![],
@@ -258,7 +268,8 @@ async fn model_probe_is_bounded_and_errors_are_redacted() {
         models(
             Config {
                 base_url: base,
-                model: "manual".into()
+                model: "manual".into(),
+                ..Config::default()
             },
             Zeroizing::new("fixture-key".into())
         )
@@ -271,6 +282,7 @@ async fn model_probe_is_bounded_and_errors_are_redacted() {
         Config {
             base_url: base,
             model: "manual".into(),
+            ..Config::default()
         },
         Zeroizing::new("fixture-key".into()),
     )

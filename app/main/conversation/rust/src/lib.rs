@@ -59,6 +59,24 @@ impl ChatService {
         prompt: Option<String>,
         api_key: String,
     ) -> Result<String> {
+        self.start_at(conversation, prompt, api_key, None)
+    }
+    pub fn start_edited(
+        &self,
+        conversation: String,
+        message: String,
+        prompt: String,
+        api_key: String,
+    ) -> Result<String> {
+        self.start_at(conversation, Some(prompt), api_key, Some(message))
+    }
+    fn start_at(
+        &self,
+        conversation: String,
+        prompt: Option<String>,
+        api_key: String,
+        edit: Option<String>,
+    ) -> Result<String> {
         let key = zeroize::Zeroizing::new(api_key);
         if key.trim().is_empty() {
             return Err("请在设置中配置 API 密钥".into());
@@ -89,11 +107,22 @@ impl ChatService {
         let config = Config {
             base_url: provider.base_url.clone(),
             model: provider.model.clone(),
+            protocol: lingchuang_ai::Protocol::parse(&provider.protocol)
+                .map_err(|e| e.to_string())?,
+            provider_id: provider.id.clone(),
+            parameters_json: provider.parameters_json.clone(),
+            stream: provider.stream,
         };
         lingchuang_ai::validate(&config).map_err(|e| e.to_string())?;
         let id = Uuid::new_v4().to_string();
         let turn = store
-            .prepare_turn(&conversation, prompt.as_deref(), &id, &provider)
+            .prepare_turn_at(
+                &conversation,
+                prompt.as_deref(),
+                &id,
+                &provider,
+                edit.as_deref(),
+            )
             .map_err(|e| e.to_string())?;
         drop(store);
         let messages = turn
@@ -230,6 +259,11 @@ impl ChatService {
                 Config {
                     base_url: p.base_url,
                     model: p.model,
+                    protocol: lingchuang_ai::Protocol::parse(&p.protocol)
+                        .map_err(|e| e.to_string())?,
+                    provider_id: p.id,
+                    parameters_json: p.parameters_json,
+                    stream: p.stream,
                 },
                 zeroize::Zeroizing::new(key),
             ))

@@ -6,6 +6,8 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+lingchuang-writing = { path = "../../writing/rust" }
+lingchuang-context = { path = "../../context/rust" }
 lingchuang-text = { path = "../../text/rust" }
 lingchuang-world = { path = "../../world/rust" }
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
