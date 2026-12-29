@@ -38,7 +38,7 @@ W01–W06 已具备共享世界、实体、关系、事件和检索基础；第�
 - 普通对话不自动发送世界或作品资料，草案/秘密与正式/公开内容分开。密钥只走现有 Keystore 路径，生成 POST 不自动重发。
 - 新增第三方库先给出实际需求、官方来源、许可、版本、传递依赖、Android 兼容及资源预算，必要时隔离验证后再接入；同步锁文件与第三方许可说明。
 
-完整的行为边界见 [AGENTS.md](AGENTS.md)。固定工具版本以 [toolchain/versions.json](toolchain/versions.json)、Cargo/Gradle 配置及锁文件为准，不要求跟随系统最新版。使用项目 Temurin OpenJDK 与 Gradle 入口，不切换到本机 Oracle Java 或修改全局 Java 环境。
+使用AI辅助开发时完整的行为边界见 [AGENTS.md](AGENTS.md)。固定工具版本以 [toolchain/versions.json](toolchain/versions.json)、Cargo/Gradle 配置及锁文件为准，不要求跟随系统最新版。使用项目 Temurin OpenJDK 与 Gradle 入口，不切换到本机 Oracle Java 或修改全局 Java 环境。
 
 ## 文档及描述规范
 
