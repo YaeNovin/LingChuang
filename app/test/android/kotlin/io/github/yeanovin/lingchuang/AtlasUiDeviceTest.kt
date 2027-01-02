@@ -29,7 +29,7 @@ class AtlasUiDeviceTest {
     }
     private fun mode(title: String) {
         compose.onAllNodes(isDialog()).assertCountEquals(0)
-        compose.onNodeWithTag("atlas_modes").performScrollToNode(hasText(title))
+        compose.onNodeWithTag("atlas_sections").performClick()
         compose.onNodeWithText(title, substring = false).performClick()
     }
     private fun mapText(title:String):SemanticsNodeInteraction {
@@ -116,7 +116,8 @@ class AtlasUiDeviceTest {
         compose.runOnIdle { vm = ViewModelProvider(activity())[AppViewModel::class.java]; vm.navigate(1) }
         compose.waitUntil(15000) { vm.state.value.tab == 1 && vm.state.value.scopeId == null }
         compose.runOnIdle { vm.openScope(world) }
-        compose.waitUntil(15000) { compose.onAllNodesWithText("世界视图").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.onAllNodesWithTag("world_sections").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("world_sections").performClick()
         compose.onNodeWithText("世界视图").performClick(); settled("time")
         compose.onNodeWithText("视图登基事件").assertExists()
         compose.onNodeWithText("修改时间").performClick()
@@ -133,7 +134,7 @@ class AtlasUiDeviceTest {
         compose.onNodeWithTag("atlas_graph").performTouchInput { click(center) }
         compose.waitUntil(10000) { vm.atlas.state.value.preview != null }
         compose.onNodeWithText("返回原位置").performClick()
-        compose.onNodeWithTag("atlas_branches").performScrollToNode(hasText("创建分支快照"))
+        compose.onNodeWithTag("atlas_more").performClick()
         compose.onNodeWithText("创建分支快照").performClick()
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("设备平行线")
         compose.onNodeWithText("创建", substring = false).performClick()
@@ -161,7 +162,7 @@ class AtlasUiDeviceTest {
         compose.waitUntil(10000){assertNull(vm.atlas.state.value.error);!vm.atlas.state.value.busy&&JSONObject(vm.atlas.state.value.content).optJSONArray("markers")?.length()==1}
         mapText("移除标记").assertIsDisplayed()
         compose.runOnIdle { activity().recreate() }
-        compose.waitUntil(15000) { compose.onAllNodesWithTag("atlas_modes").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.onAllNodesWithTag("atlas_sections").fetchSemanticsNodes().isNotEmpty() }
         mode("图片地图")
         compose.onNodeWithText("验收地图", substring = false).performClick(); settled("map")
         pinMatchesRenderedImage()

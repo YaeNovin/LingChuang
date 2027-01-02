@@ -151,6 +151,8 @@ android {
         getByName("test").java.directories.apply { clear(); add("test/unit/kotlin") }
         getByName("androidTest").kotlin.directories.apply { clear(); add("test/android/kotlin") }
         getByName("test").kotlin.directories.apply { clear(); add("test/unit/kotlin") }
+        getByName("test").resources.directories.add("test/fixtures")
+        getByName("androidTest").assets.directories.add("test/fixtures")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

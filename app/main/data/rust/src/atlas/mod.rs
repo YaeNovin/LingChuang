@@ -6,6 +6,7 @@ mod api;
 mod branches;
 mod checks;
 mod maps;
+mod references;
 mod time;
 pub use api::Request;
 #[cfg(test)]

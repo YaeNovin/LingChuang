@@ -78,10 +78,15 @@ private fun encodeFields(template: TemplateItem?, values: Map<String, String>): 
                             presenter.save(clean) { saved -> draft = saved; baseline = saved; inputs = fieldValues(saved.fieldsJson); feedback = "" }
                         } catch (e: Exception) { feedback = e.message ?: "填写内容无效" }
                     }) { Text(if (dirty) "保存修改" else "已保存") }
-                    TextButton(onClick = { confirmTrash = true }, enabled = !state.saving) { Text("移入回收站") }
+                    Spacer(Modifier.weight(1f))
+                    MoreActions("world_entity_more", buildList {
+                        add(SecondaryAction("附件 ${state.assets.size}", !dirty && !state.saving) { attachments = true })
+                        add(SecondaryAction("关系与反向引用", !dirty && !state.saving) { relations = true })
+                        if (state.event != null) add(SecondaryAction("事件时间与参与者", !dirty && !state.saving) { event = true })
+                        add(SecondaryAction("修订记录", !dirty && !state.saving) { revisions = true })
+                        add(SecondaryAction("移入回收站", !state.saving) { confirmTrash = true })
+                    }, entity.id)
                 } }
-                item { Row { TextButton(onClick = { attachments = true }, enabled = !dirty && !state.saving) { Text("附件 ${state.assets.size}") }; TextButton(onClick = { relations = true }, enabled = !dirty && !state.saving) { Text("关系与反向引用") } } }
-                item { Row { if (state.event != null) TextButton(onClick = { event = true }, enabled = !dirty && !state.saving) { Text("事件时间与参与者") }; TextButton(onClick = { revisions = true }, enabled = !dirty && !state.saving) { Text("修订记录") } } }
                 item { Text("请先保存修改，再管理关系、附件和事件。普通对话不会自动附加此条目。", style = MaterialTheme.typography.labelSmall); Text("稳定 ID：${entity.id}", style = MaterialTheme.typography.labelSmall) }
             }
         }

@@ -1,12 +1,12 @@
 # 可执行开发清单
 
-建立日期：2026-12-27；更新日期：2026-12-29。依据 [产品方向](product-development-direction.md) 与 [目录约定](project-layout.md)。本表是任务定义、依赖与完整验收标准的真源；[近期任务面板](development-tasks.md)列执行顺序与勾选项。基础代码与验证见 [foundation-validation.md](foundation-validation.md)，不把部分完成的任务当作完整交付。
+建立日期：2026-12-27；更新日期：2027-01-02。依据 [产品方向](product-development-direction.md) 与 [目录约定](project-layout.md)。本表是任务定义、依赖与完整验收标准的真源；[近期任务面板](development-tasks.md)列执行顺序与勾选项。基础代码与验证见 [foundation-validation.md](foundation-validation.md)，不把部分完成的任务当作完整交付。
 
 第一批已补齐本机可验收功能，记录见 [first-batch-acceptance.md](first-batch-acceptance.md)。A05 的真实服务验收仍待完成。第二批 W01–W06 已加入共享世界/书籍绑定、类型实体、关系、基础事件、可见性及检索重建，历史证据见 [second-batch-acceptance.md](second-batch-acceptance.md)。2026-12-29 的第三批加入书架闭环、写作工具、可见资料快照、写作建议、世界提案、对话分支和多协议，schema 升至 v4；本机证据及逐项剩余验收见 [third-batch-acceptance.md](third-batch-acceptance.md)。第四批已加入规则历法、历史状态与分支快照、采样图片地图、局部关系图和确定性提示，schema 升至 v5；当前本机证据与设备边界见 [fourth-batch-acceptance.md](fourth-batch-acceptance.md)。
 
 2026-12-28 已完成现有产品的 API36 真机 9 项复验、升级与备份恢复，范围见 [device-acceptance.md](device-acceptance.md)。2026-12-29 追加写作与世界视图单台真机复验，见[设备记录](device-validation-2026-12-29.md)。多设备、真实模型服务及长期性能仍单独验收。
 
-L01–L05、N01–N03、F01–F05、S01/S02 及 U03–U06 按规划继续推进。U01 已交付[场景与状态契约](ui-foundation-contract.md)，U02 已交付[设计基线](ui-foundation-design.md)与独立 Android 低保真原型；三组 AVD 共 21 次执行通过，范围见[验证记录](ui-foundation-validation.md)。2027-01-02 单台真机的 10 项原型检查通过，追加图标按钮、横竖屏布局和挖孔避让证据，见[布局复验](ui-foundation-device-2027-01-02.md)，不代表正式界面已迁移。资料互联、文学组件与命名的取舍见[专题方案](literary-world-interaction.md)。接下来细化 L01/L03/F01 契约，再按功能切片进入 U03/U04；真实服务、多设备和完整性能独立保留。每项交付必要证据，不承诺未经资源评估的工期。
+L01–L05、N01–N03、F01–F05、S01/S02 及 U03–U06 按规划继续推进。U01 已交付[场景与状态契约](ui-foundation-contract.md)，U02 已交付[设计基线](ui-foundation-design.md)与独立 Android 低保真原型；三组 AVD 共 21 次执行通过，范围见[验证记录](ui-foundation-validation.md)。2027-01-02 单台真机的 10 项原型检查通过，追加图标按钮、横竖屏布局和挖孔避让证据，见[布局复验](ui-foundation-device-2027-01-02.md)，不代表正式界面已迁移。资料互联、文学组件与命名的取舍见[专题方案](literary-world-interaction.md)。2027-01-02 L01/L03 已交付[契约与执行样例](reading-reference-contract.md)及[验收记录](reading-contract-acceptance-2027-01-02.md)，关闭契约、语法配置和显示适配范围；F01 待定义，再按功能切片进入 L02/U03/U04；真实服务、多设备和完整性能独立保留。每项交付必要证据，不承诺未经资源评估的工期。
 
 ## 第一批：从骨架到可用的普通文字对话
 
@@ -94,6 +94,8 @@ V03/V04 使用 Android BitmapRegionDecoder 与 Compose 有界邻域原型，没�
 | N01 | 带版本、许可与确定性 seed 的离线命名规则；`writing/rust` | E03、U02 | 人名、地名/组织等类别可选；复姓/长度/称谓与自定义词库；候选有界去重；断网可用；不虚构文化规律或典故出处 |
 | N02 | 世界内重名/别名、读音与来源提示；Rust 命名/世界查询，Kotlin 候选预览 | N01、W04、L01 | 同名是提示而非强制唯一；多音字读音可人工覆盖，未知读音不编造；检查只在授权范围；原文保真；规则、词库与出处可追踪 |
 | N03 | 可选 AI 命名、候选收藏、插入或创建草案 | N01/N02、C01/C02 | 未选择资料不附加；取消/失败有终态；预览后按 base revision 插入并可完整撤销；创建实体与插字分开；模型典故不得当作已证实来源 |
+
+L01/L03 当前边界（2027-01-02）：Rust 为内部身份、名称候选和源码范围的真源；主线名称索引与冻结分支有界候选页、作用域解析、统一不可用结果、返回锚点和 Kotlin 路由票据已有执行回归。`lc-reading-v1` 固定 CommonMark 基础与表格/任务/删除线子集，脚注开关保留原文往返。正式对话的 Markdown 增加安全显示适配，扩展采用 Rust 投影文字回退；完整阅读点击、脚注跳转、实际返回滚动和持久化注释仍由 L02/L04/U04 实施。世界页目录抽屉、辅助“更多”和写作页以外的对话辅助菜单不代表正式导航整体迁移。
 
 ## 贯穿专题：外部资料与存储评估
 

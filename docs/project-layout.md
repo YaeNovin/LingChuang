@@ -16,12 +16,12 @@ app/
         atlas/             历法/分支/时间状态/地图/局部图持久化及校验
         writing/           书籍、分卷章节/便签、修订、引用和写作任务
       examples/            可复现宿主性能基准
-    text/rust/             UTF-8/UTF-16、字素、NFC 匹配
+    text/rust/             UTF-8/UTF-16、字素、NFC 匹配、版本化 Markdown 阅读投影
     text/kotlin/           UTF-16 完整性验证、差量撤销/重做
     platform/kotlin/       Keystore、SAF 有界适配；world 下原生区域解码/几何
     presentation/kotlin/   页面状态、异步调用、保存与分页调度
     ui/kotlin/             原生 Compose 页面
-      io/github/yeanovin/lingchuang/  navigation、library、editor、chat、world、settings
+      io/github/yeanovin/lingchuang/  navigation、library、editor、chat、world、reading、settings
     AndroidManifest.xml
   res/                     Android 资源（与 main 同级）
   jniLibs/arm64-v8a/        本模块生成的 liblingchuang_ffi.so，忽略提交
@@ -30,6 +30,7 @@ app/
   test/
     unit/kotlin/           JVM 单元测试
     android/kotlin/        Android instrumentation（需要设备）
+    fixtures/              Rust/JVM/设备共用的 UTF-8 语法与引用样例
     toolchain/             JVM→UniFFI→Rust 宿主集成验收及 bindgen
     design/                U01/U02 独立 Android 低保真原型；main/kotlin 与 android/kotlin 分开
 ai/

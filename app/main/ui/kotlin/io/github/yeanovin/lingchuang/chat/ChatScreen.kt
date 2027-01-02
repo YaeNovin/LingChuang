@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.yeanovin.lingchuang.bridge.ChatItem
-import com.mikepenz.markdown.m3.Markdown
 
 @Composable fun ChatScreen(state: AppState, vm: AppViewModel) {
     if (state.conversationId == null) {
@@ -35,10 +34,13 @@ import com.mikepenz.markdown.m3.Markdown
     val busy = state.sending || active?.status in listOf("queued", "streaming")
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text("${if (state.attachedContext == null) "普通对话" else "引用资料对话"} · ${state.model.ifBlank { "尚未配置模型" }}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 12.dp))
-        androidx.compose.foundation.lazy.LazyRow {
-            item { TextButton(onClick = vm::openProviders, enabled = !busy) { Text("供应商") } }
-            item { TextButton(onClick = { chooseContext = true }, enabled = !busy) { Text("选择资料") } }
-            item { TextButton(onClick = { vm.loadBranches(); branches = true }, enabled = !busy) { Text("历史分支") } }
+        Row {
+            TextButton(onClick = { chooseContext = true }, enabled = !busy) { Text("选择资料") }
+            Spacer(Modifier.weight(1f))
+            MoreActions("chat_more", listOf(
+                SecondaryAction("供应商", !busy, vm::openProviders),
+                SecondaryAction("历史分支", !busy) { vm.loadBranches(); branches = true },
+            ), state.conversationId)
         }
         state.attachedContext?.let { info -> Row { TextButton(onClick = { previewContext = true }) { Text("查看 ${info.sources.size} 条资料快照") }; TextButton(onClick = { vm.attachContext(null) }, enabled = !busy) { Text("移除") } } }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -50,7 +52,7 @@ import com.mikepenz.markdown.m3.Markdown
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (message.role == "user") MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp)) {
                         Text(if (message.role == "user") "你" else "模型", style = MaterialTheme.typography.labelMedium)
-                        SelectionContainer { if (body.isEmpty()) Text(if (status == "queued") "等待响应…" else "暂无文本") else if (message.role == "assistant" && status !in listOf("queued", "streaming")) Markdown(body) else Text(body) }
+                        SelectionContainer { if (body.isEmpty()) Text(if (status == "queued") "等待响应…" else "暂无文本") else if (message.role == "assistant" && status !in listOf("queued", "streaming")) ReadingMarkdown(body) else Text(body) }
                         if (message.role == "assistant" && status != "complete") Text(statusLabel(status), style = MaterialTheme.typography.labelSmall)
                         if (message.role == "user") TextButton(onClick = { editing = message }, enabled = !busy) { Text("修改并新建分支") }
                         (live?.error ?: message.error).takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.error) }

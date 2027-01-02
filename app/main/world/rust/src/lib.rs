@@ -1,5 +1,6 @@
 //! World domain contracts. No database, Android, or model access.
 use serde::{Deserialize, Serialize};
+pub mod reference;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Book {

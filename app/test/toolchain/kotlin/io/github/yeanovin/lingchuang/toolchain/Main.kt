@@ -62,6 +62,7 @@ fun main() {
             println("Host typed world/book/entity/relation/event/privacy/rebuild/backup acceptance passed.")
             thirdBatchAcceptance(core, directory)
             fourthBatchAcceptance(core, directory)
+            readingContracts(core)
         }
     } finally { directory.deleteRecursively() }
 }

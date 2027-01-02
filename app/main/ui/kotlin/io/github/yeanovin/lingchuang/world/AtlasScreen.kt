@@ -44,47 +44,56 @@ internal fun fields(vararg pairs: Pair<String, Any?>) = JSONObject().apply { pai
     fun query(after:String="") { if(mode=="graph"&&center.isBlank())choose=true else p.query(mode,calendar,from,to,center,after,type) }
     LaunchedEffect(state.branch,state.author,state.version,mode){p.state.first{!it.busy};if(mode!="map")query()}
     Column(Modifier.fillMaxWidth().weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        LazyRow(Modifier.testTag("atlas_modes"),horizontalArrangement=Arrangement.spacedBy(6.dp)) {items(listOf("time" to "历法与事件","history" to "历史状态","map" to "图片地图","graph" to "局部关系图","checks" to "一致性提示")){(id,label)->FilterChip(selected=mode==id,onClick={mode=id},label={Text(label)})}}
-        LazyRow(Modifier.testTag("atlas_branches"),horizontalArrangement=Arrangement.spacedBy(6.dp)) {items(overview.rows("branches"),key={it.getString("id")}){b->FilterChip(selected=state.branch==b.getString("id"),onClick={p.branch(b.getString("id"))},label={Text(b.getString("title")+if(b.getBoolean("frozen"))" · 快照" else "")})};item{TextButton(onClick={fork=true},enabled=!state.busy){Text("创建分支快照")}}}
-        Text("快照保留分叉时的资料与关系；时间和状态记录可在分支中独立维护。",style=MaterialTheme.typography.bodySmall)
-        if(state.busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.error?.let{Text(it,color=MaterialTheme.colorScheme.error);TextButton(onClick=p::dismissError){Text("关闭提示")}}
-        if(mode=="map") { AtlasMaps(state,p);return@Column }
-        if(mode!="checks") {
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {item{FilterChip(selected=calendar.isBlank(),onClick={calendar=""},label={Text("所有历法")})};items(overview.rows("calendars"),key={it.getString("id")}){c->FilterChip(selected=calendar==c.getString("id"),onClick={calendar=c.getString("id")},label={Text(c.getString("title")+" · "+c.getString("era"))})};item{TextButton(onClick={calendarDialog=true}){Text("新建历法")}}}
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(from,{from=it},label={Text(if(mode=="time")"起始日期 年-月-日" else "指定日期（可空）")},singleLine=true,modifier=Modifier.weight(1f))
-                if(mode=="time")OutlinedTextField(to,{to=it},label={Text("末日（含）")},singleLine=true,modifier=Modifier.weight(1f))
-            }
-            if(mode=="history"||mode=="graph")TextButton(onClick={choose=true},enabled=!state.busy){Text("选择中心：$centerTitle")}
-        }
-        Row {
-            TextButton(onClick={query()},enabled=!state.busy){Text("查询")}
-            if(mode=="time")TextButton(onClick={conversion=true},enabled=!state.busy&&overview.rows("calendars").size>=2){Text("历法换算")}
-            if(mode=="time")TextButton(onClick={record="event"},enabled=!state.busy){Text("登记事件时间")}
-            if(mode=="history")TextButton(onClick={record="assertion"},enabled=!state.busy){Text("新增历史状态/关系")}
-        }
-        if(mode=="graph") {
-            LazyRow {item{FilterChip(selected=type.isBlank(),onClick={type=""},label={Text("全部关系")})};items(types.types,key={it.id}){t->FilterChip(selected=type==t.id,onClick={type=t.id},label={Text(t.label)})}}
-            Text("仅加载中心的一层邻域，最多 101 个节点/200 条边；指定日期时仅显示有明确有效区间的关系。",style=MaterialTheme.typography.bodySmall)
-            AtlasGraph(content){id->p.read("entity",fields("id" to id,"author" to author),"preview")}
-        }
-        if(mode=="checks")Text("确定性提示按页检查，带来源记录；可能并存的设定、传闻及不确定时间需要人工判断。不会发送 AI 请求。",style=MaterialTheme.typography.bodySmall)
-        val rows=if(mode=="graph")content.rows("nodes")else content.rows("items")
-        LazyColumn(Modifier.weight(1f).testTag("atlas_items"),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-            items(rows,key={it.optString("id",it.toString())}){row->
-                ElevatedCard(Modifier.fillMaxWidth()) {Column(Modifier.padding(12.dp)) {
-                    when(mode) {
-                        "time" -> {Text(row.optString("title"));Text(row.optString("date_label"));TextButton(onClick={p.read("entity",fields("id" to row.getString("id"),"author" to author),"preview")}){Text("查看事件")};TextButton(onClick={record=row.toString()}){Text("修改时间")}}
-                        "history" -> {Text("${row.optString("key")}：${row.optString("value")}");Text(row.optString("date_label"));Text("${if(row.optString("canon_status")=="approved")"正式" else "草案"} · ${if(row.optString("fact_kind")=="rumor")"传闻" else "事实"}${if(row.optBoolean("author_secret"))" · 作者秘密" else ""}",style=MaterialTheme.typography.labelSmall);Row{TextButton(onClick={p.read("entity",fields("id" to row.getString("subject_id"),"author" to author),"preview")}){Text("查看主体")};TextButton(onClick={p.mutate("assertion_delete",fields("id" to row.getString("id"),"revision" to row.getLong("revision")))}){Text("移除记录")};TextButton(onClick={record=row.toString()}){Text("编辑")}}}
-                        "graph" -> TextButton(onClick={p.read("entity",fields("id" to row.getString("id"),"author" to author),"preview")}){Text(row.optString("title"))}
-                        else -> {Text(row.optString("detail"));Text("${row.optString("severity")} · ${row.optString("rule")}",style=MaterialTheme.typography.labelSmall);Text(row.optString("date_label"));Text("来源记录：${row.optString("source_id")}",style=MaterialTheme.typography.labelSmall);TextButton(onClick={p.read("entity",fields("id" to row.getString("subject_id"),"author" to author),"preview")}){Text("查看资料")}}
+        SectionDrawer("视图目录", mode, listOf("time" to "历法与事件", "history" to "历史状态", "map" to "图片地图", "graph" to "局部关系图", "checks" to "一致性提示"), world to author, "atlas_sections",
+            select = { mode = it }, actions = {
+                MoreActions("atlas_more", buildList {
+                    add(SecondaryAction("创建分支快照", !state.busy) { fork = true })
+                    add(SecondaryAction("新建历法", !state.busy) { calendarDialog = true })
+                    if (mode == "time") {
+                        add(SecondaryAction("历法换算", !state.busy && overview.rows("calendars").size >= 2) { conversion = true })
+                        add(SecondaryAction("登记事件时间", !state.busy) { record = "event" })
                     }
-                }}
+                    if (mode == "history") add(SecondaryAction("新增历史状态/关系", !state.busy) { record = "assertion" })
+                }, Triple(state.branch, author, mode))
+            }) {
+            LazyRow(Modifier.testTag("atlas_branches"),horizontalArrangement=Arrangement.spacedBy(6.dp)) {items(overview.rows("branches"),key={it.getString("id")}){b->FilterChip(selected=state.branch==b.getString("id"),onClick={p.branch(b.getString("id"))},label={Text(b.getString("title")+if(b.getBoolean("frozen"))" · 快照" else "")})}}
+            Text("快照保留分叉时的资料与关系；时间和状态记录可在分支中独立维护。",style=MaterialTheme.typography.bodySmall)
+            if(state.busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+            state.error?.let{Text(it,color=MaterialTheme.colorScheme.error);TextButton(onClick=p::dismissError){Text("关闭提示")}}
+            if(mode=="map") { AtlasMaps(state,p);return@SectionDrawer }
+            if(mode!="checks") {
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {item{FilterChip(selected=calendar.isBlank(),onClick={calendar=""},label={Text("所有历法")})};items(overview.rows("calendars"),key={it.getString("id")}){c->FilterChip(selected=calendar==c.getString("id"),onClick={calendar=c.getString("id")},label={Text(c.getString("title")+" · "+c.getString("era"))})}}
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(from,{from=it},label={Text(if(mode=="time")"起始日期 年-月-日" else "指定日期（可空）")},singleLine=true,modifier=Modifier.weight(1f))
+                    if(mode=="time")OutlinedTextField(to,{to=it},label={Text("末日（含）")},singleLine=true,modifier=Modifier.weight(1f))
+                }
+                if(mode=="history"||mode=="graph")TextButton(onClick={choose=true},enabled=!state.busy){Text("选择中心：$centerTitle")}
             }
-            if(rows.isEmpty()&&!state.busy)item{Text("没有当前条件下的记录。未登记时间的旧事件仍可在事件列表查看。")}
-            if(content.optBoolean("has_more")||(mode=="history"&&rows.size==50))item{TextButton(onClick={query(if(mode=="history")rows.lastOrNull()?.optString("id")?:"" else content.optString("next"))},enabled=!state.busy){Text("下一页")}}
-            if(content.optBoolean("truncated"))item{Text(if(mode=="checks")"提示已达到本页预算；可翻页或按主体缩小范围。" else "邻域已达到显示预算；可从其它节点继续查看。")}
+            Row {
+                TextButton(onClick={query()},enabled=!state.busy){Text("查询")}
+            }
+            if(mode=="graph") {
+                LazyRow {item{FilterChip(selected=type.isBlank(),onClick={type=""},label={Text("全部关系")})};items(types.types,key={it.id}){t->FilterChip(selected=type==t.id,onClick={type=t.id},label={Text(t.label)})}}
+                Text("仅加载中心的一层邻域，最多 101 个节点/200 条边；指定日期时仅显示有明确有效区间的关系。",style=MaterialTheme.typography.bodySmall)
+                AtlasGraph(content){id->p.read("entity",fields("id" to id,"author" to author),"preview")}
+            }
+            if(mode=="checks")Text("确定性提示按页检查，带来源记录；可能并存的设定、传闻及不确定时间需要人工判断。不会发送 AI 请求。",style=MaterialTheme.typography.bodySmall)
+            val rows=if(mode=="graph")content.rows("nodes")else content.rows("items")
+            LazyColumn(Modifier.weight(1f).testTag("atlas_items"),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                items(rows,key={it.optString("id",it.toString())}){row->
+                    ElevatedCard(Modifier.fillMaxWidth()) {Column(Modifier.padding(12.dp)) {
+                        when(mode) {
+                            "time" -> {Text(row.optString("title"));Text(row.optString("date_label"));TextButton(onClick={p.read("entity",fields("id" to row.getString("id"),"author" to author),"preview")}){Text("查看事件")};TextButton(onClick={record=row.toString()}){Text("修改时间")}}
+                            "history" -> {Text("${row.optString("key")}：${row.optString("value")}");Text(row.optString("date_label"));Text("${if(row.optString("canon_status")=="approved")"正式" else "草案"} · ${if(row.optString("fact_kind")=="rumor")"传闻" else "事实"}${if(row.optBoolean("author_secret"))" · 作者秘密" else ""}",style=MaterialTheme.typography.labelSmall);Row{TextButton(onClick={p.read("entity",fields("id" to row.getString("subject_id"),"author" to author),"preview")}){Text("查看主体")};TextButton(onClick={p.mutate("assertion_delete",fields("id" to row.getString("id"),"revision" to row.getLong("revision")))}){Text("移除记录")};TextButton(onClick={record=row.toString()}){Text("编辑")}}}
+                            "graph" -> TextButton(onClick={p.read("entity",fields("id" to row.getString("id"),"author" to author),"preview")}){Text(row.optString("title"))}
+                            else -> {Text(row.optString("detail"));Text("${row.optString("severity")} · ${row.optString("rule")}",style=MaterialTheme.typography.labelSmall);Text(row.optString("date_label"));Text("来源记录：${row.optString("source_id")}",style=MaterialTheme.typography.labelSmall);TextButton(onClick={p.read("entity",fields("id" to row.getString("subject_id"),"author" to author),"preview")}){Text("查看资料")}}
+                        }
+                    }}
+                }
+                if(rows.isEmpty()&&!state.busy)item{Text("没有当前条件下的记录。未登记时间的旧事件仍可在事件列表查看。")}
+                if(content.optBoolean("has_more")||(mode=="history"&&rows.size==50))item{TextButton(onClick={query(if(mode=="history")rows.lastOrNull()?.optString("id")?:"" else content.optString("next"))},enabled=!state.busy){Text("下一页")}}
+                if(content.optBoolean("truncated"))item{Text(if(mode=="checks")"提示已达到本页预算；可翻页或按主体缩小范围。" else "邻域已达到显示预算；可从其它节点继续查看。")}
+            }
         }
     }
     if(calendarDialog)CalendarDialog(p){calendarDialog=false}

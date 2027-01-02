@@ -22,36 +22,38 @@ import io.github.yeanovin.lingchuang.bridge.*
         if (state.entity != null) {
             WorldEntityEditor(state, presenter, appState, vm)
         } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf("entities" to "资料", "timeline" to "事件列表", "atlas" to "世界视图", "trash" to "回收站")) { (value, label) -> FilterChip(selected = state.view == value, onClick = { presenter.configure(view = value) }, label = { Text(label) }) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { create = true }) { Text("新建资料") }
-                if (state.view != "trash") Row { Text("含草案与秘密", Modifier.padding(top = 14.dp)); Switch(checked = state.authorMode, onCheckedChange = { presenter.configure(author = it) }, modifier = Modifier.testTag("world_author_mode")) }
-                else Text("作者回收站", Modifier.padding(top = 14.dp))
-            }
-            if (state.view == "atlas") {
-                AtlasScreen(state.worldId, state.authorMode, vm)
-                return@Column
-            }
-            if (state.view == "entities") {
-                OutlinedTextField(state.query, { presenter.configure(query = it) }, label = { Text("当前世界：名称、别名与正文") }, modifier = Modifier.fillMaxWidth().testTag("world_query"), singleLine = true)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("full" to "全文", "name" to "名称/别名", "exact" to "名称精确匹配")) { (mode, label) -> FilterChip(selected = state.mode == mode, onClick = { presenter.configure(mode = mode) }, label = { Text(label) }) }
+            SectionDrawer("世界目录", state.view, listOf("entities" to "资料", "timeline" to "事件列表", "atlas" to "世界视图", "trash" to "回收站"), state.worldId, "world_sections",
+                select = { presenter.configure(view = it) }, actions = {
+                    MoreActions("world_more", listOf(SecondaryAction("重建全文索引", !state.loading, presenter::rebuild)), state.worldId to state.view)
+                }) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { create = true }) { Text("新建资料") }
+                    if (state.view != "trash") Row { Text("含草案与秘密", Modifier.padding(top = 14.dp)); Switch(checked = state.authorMode, onCheckedChange = { presenter.configure(author = it) }, modifier = Modifier.testTag("world_author_mode")) }
+                    else Text("作者回收站", Modifier.padding(top = 14.dp))
                 }
-            }
-            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            LazyColumn(Modifier.weight(1f).testTag("world_list"), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                if (state.view == "timeline") {
-                    item { Text("日期由作者填写；未知日期独立保留，排序值不来自资料录入时间。") }
-                    items(state.events, key = { it.entityId }) { event -> ElevatedCard(Modifier.fillMaxWidth().clickable { presenter.openEntity(event.entityId) }) { Column(Modifier.padding(16.dp)) { Text(event.title, style = MaterialTheme.typography.titleMedium); Text(eventLabel(event)); Text("参与者 ${event.participants.size} · 前置事件 ${event.predecessors.size}", style = MaterialTheme.typography.labelSmall) } } }
-                    if (state.events.isEmpty() && !state.loading) item { Text("还没有可见事件。可通过“新建资料”创建事件；草案需开启作者视图或标为正式。") }
-                } else {
-                    items(state.entities, key = { it.id }) { entity -> EntityCard(entity, state.templates) { presenter.openEntity(entity.id) } }
-                    if (state.entities.isEmpty() && !state.loading) item { Text(if (state.view == "trash") "回收站为空" else "暂无匹配的正式资料。新建资料默认为草案，可开启“含草案与秘密”查看。") }
+                if (state.view == "atlas") {
+                    AtlasScreen(state.worldId, state.authorMode, vm)
+                    return@SectionDrawer
                 }
-                if (state.hasMore) item { TextButton(onClick = { presenter.refresh(true) }, enabled = !state.loading) { Text("加载更多") } }
-                item { TextButton(onClick = presenter::rebuild) { Text("重建全文索引") }; if (state.info.isNotEmpty()) Text(state.info) }
+                if (state.view == "entities") {
+                    OutlinedTextField(state.query, { presenter.configure(query = it) }, label = { Text("当前世界：名称、别名与正文") }, modifier = Modifier.fillMaxWidth().testTag("world_query"), singleLine = true)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf("full" to "全文", "name" to "名称/别名", "exact" to "名称精确匹配")) { (mode, label) -> FilterChip(selected = state.mode == mode, onClick = { presenter.configure(mode = mode) }, label = { Text(label) }) }
+                    }
+                }
+                if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                LazyColumn(Modifier.weight(1f).testTag("world_list"), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                    if (state.view == "timeline") {
+                        item { Text("日期由作者填写；未知日期独立保留，排序值不来自资料录入时间。") }
+                        items(state.events, key = { it.entityId }) { event -> ElevatedCard(Modifier.fillMaxWidth().clickable { presenter.openEntity(event.entityId) }) { Column(Modifier.padding(16.dp)) { Text(event.title, style = MaterialTheme.typography.titleMedium); Text(eventLabel(event)); Text("参与者 ${event.participants.size} · 前置事件 ${event.predecessors.size}", style = MaterialTheme.typography.labelSmall) } } }
+                        if (state.events.isEmpty() && !state.loading) item { Text("还没有可见事件。可通过“新建资料”创建事件；草案需开启作者视图或标为正式。") }
+                    } else {
+                        items(state.entities, key = { it.id }) { entity -> EntityCard(entity, state.templates) { presenter.openEntity(entity.id) } }
+                        if (state.entities.isEmpty() && !state.loading) item { Text(if (state.view == "trash") "回收站为空" else "暂无匹配的正式资料。新建资料默认为草案，可开启“含草案与秘密”查看。") }
+                    }
+                    if (state.hasMore) item { TextButton(onClick = { presenter.refresh(true) }, enabled = !state.loading) { Text("加载更多") } }
+                    if (state.info.isNotEmpty()) item { Text(state.info) }
+                }
             }
         }
     }

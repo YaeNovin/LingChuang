@@ -1,6 +1,7 @@
 //! Offsets are explicitly UTF-8 bytes or UTF-16 code units, never 'characters'.
 use unicode_normalization::UnicodeNormalization;
 use unicode_segmentation::UnicodeSegmentation;
+pub mod markdown;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum TextError {

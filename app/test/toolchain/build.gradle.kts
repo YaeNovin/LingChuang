@@ -10,6 +10,7 @@ kotlin {
     }
     sourceSets.main {
         kotlin.setSrcDirs(listOf("kotlin", rootProject.layout.buildDirectory.dir("generated/app/kotlin")))
+        resources.srcDir("../fixtures")
     }
 }
 

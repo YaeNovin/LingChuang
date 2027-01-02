@@ -9,6 +9,9 @@ license.workspace = true
 unicode-segmentation = "1"
 unicode-normalization = "0.1"
 thiserror.workspace = true
+serde.workspace = true
+pulldown-cmark = { version = "=0.13.0", default-features = false }
 
 [dev-dependencies]
+serde_json.workspace = true
 proptest = "1"

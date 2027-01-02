@@ -25,6 +25,8 @@ Upstream sources:
 - https://github.com/aws/aws-lc-rs and https://github.com/aws/aws-lc
 - https://github.com/rustls/rustls and https://github.com/rustls/webpki-roots
 - https://www.sqlite.org/copyright.html (public domain)
+- https://github.com/raphlinus/pulldown-cmark (0.13.0, MIT; reading profile `lc-reading-v1`)
+- https://github.com/seanmonstar/unicase (2.10.0, MIT option)
 
 The full terms and project details in LICENSE apply
 to LingChuang, not as a replacement for upstream
