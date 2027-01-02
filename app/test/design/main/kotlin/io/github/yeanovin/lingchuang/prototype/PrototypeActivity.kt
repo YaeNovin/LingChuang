@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,7 +66,7 @@ internal val DefaultPinned = listOf("chat", "proofread", "save")
     var overlay by rememberSaveable { mutableStateOf(false) }
     var pinned by rememberSaveable { mutableStateOf(DefaultPinned) }
     val editor = rememberTextFieldState("雾从港口升起。\n\n𠮷与 e\u0301、👨‍👩‍👧‍👦 是排版示例。")
-    var chatDraft by rememberSaveable { mutableStateOf("") }
+    val chatDraft = rememberTextFieldState()
     var messages by rememberSaveable { mutableStateOf(listOf("示例回复：可以从人物动机与事件后果两个方向整理。")) }
     var saveState by rememberSaveable { mutableStateOf("已保存") }
     var reading by rememberSaveable { mutableStateOf(false) }
@@ -89,17 +91,22 @@ internal val DefaultPinned = listOf("chat", "proofread", "save")
     }
     BackHandler(routes.size > 1 || overlay || preview, onBack = back)
     val send: () -> Unit = {
-        if (chatDraft.isNotBlank()) {
-            messages = (messages + "你：$chatDraft" + "本地示例回复：这是交互原型，没有连接模型服务。").takeLast(30)
-            chatDraft = ""
+        if (chatDraft.text.isNotBlank() && chatDraft.composition == null) {
+            messages = (messages + "你：${chatDraft.text}" + "本地示例回复：这是交互原型，没有连接模型服务。").takeLast(30)
+            chatDraft.edit { replace(0, length, "") }
         }
     }
     PrototypeTheme(dark) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)).imePadding()) {
+                val chatPage = route == "chat" || route == "conversations"
+                if (chatPage) PageHeader(pageTitle(route), back, actions = {
+                    if (route == "conversations") IconButton({ go("chat") }, Modifier.size(48.dp).testTag("new_chat")
+                        .semantics { contentDescription = "新建对话" }) { LineIcon("new_chat") }
+                })
                 Text("灵创 · 交互原型 · 示例资料", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                if (route != "editor") PageHeader(pageTitle(route), if (routes.size > 1) back else null)
+                if (route != "editor" && !chatPage) PageHeader(pageTitle(route), if (routes.size > 1) back else null)
                 if (sampleState != "正常") StatusExample(sampleState)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     screenState.SaveableStateProvider(route) { when (route) {
@@ -112,11 +119,10 @@ internal val DefaultPinned = listOf("chat", "proofread", "save")
                             OutlinedButton(onClick = { go("states") }) { Text("状态样例") }
                         }
                         "conversations" -> PrototypeList {
-                            Button(onClick = { go("chat") }, modifier = Modifier.testTag("new_chat")) { Text("新对话") }
                             ListItem(headlineContent = { Text("人物动机的讨论") }, supportingContent = { Text("示例会话 · 未附加作品或世界资料") },
                                 modifier = Modifier.clickable { go("chat") }.testTag("conversation_row"))
                         }
-                        "chat" -> ChatPane(chatDraft, { chatDraft = it }, messages, send)
+                        "chat" -> ChatPane(chatDraft, messages, send)
                         "library" -> PrototypeList {
                             Text("作品", style = MaterialTheme.typography.titleLarge)
                             ListItem(headlineContent = { Text("雾港纪事") }, supportingContent = { Text("第二卷 · 章节") })
@@ -155,7 +161,7 @@ internal val DefaultPinned = listOf("chat", "proofread", "save")
                                         .padding(8.dp).testTag("chat_overlay"), shape = MaterialTheme.shapes.large, tonalElevation = 4.dp, shadowElevation = 4.dp) {
                                         Column {
                                             PageHeader("对话", { overlay = false }, "收起对话", "collapse")
-                                            ChatPane(chatDraft, { chatDraft = it }, messages, send, Modifier.weight(1f))
+                                            ChatPane(chatDraft, messages, send, Modifier.weight(1f))
                                         }
                                     }
                                 }

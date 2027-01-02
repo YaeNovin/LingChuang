@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package io.github.yeanovin.lingchuang.prototype
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -16,16 +21,25 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable internal fun PrototypeList(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
-@Composable internal fun PageHeader(title: String, back: (() -> Unit)?, backLabel: String = "返回", backIcon: String = "back") {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+@Composable internal fun PageHeader(
+    title: String,
+    back: (() -> Unit)?,
+    backLabel: String = "返回",
+    backIcon: String = "back",
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 4.dp).testTag("page_header"), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         if (back != null) IconButton(back, Modifier.size(48.dp).testTag("page_back").semantics { contentDescription = backLabel }) { LineIcon(backIcon) }
-        Text(title, Modifier.weight(1f).padding(start = if (back == null) 16.dp else 0.dp, top = 8.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.weight(1f).padding(start = if (back == null) 16.dp else 0.dp, top = 8.dp, bottom = 8.dp).testTag("page_title"),
+            style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        actions()
     }
 }
 
@@ -49,24 +63,44 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun ChatPane(draft: String, updateDraft: (String) -> Unit, messages: List<String>, send: () -> Unit, modifier: Modifier = Modifier) {
+@Composable internal fun ChatPane(draft: TextFieldState, messages: List<String>, send: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().padding(horizontal = 12.dp).testTag("shared_chat")) {
         Text("未附加资料 · 本地交互示例", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("chat_messages"), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("chat_messages"), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
             itemsIndexed(messages, key = { index, _ -> index }) { _, message ->
                 val mine = message.startsWith("你：")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                    Surface(Modifier.fillMaxWidth(if (mine) .82f else .94f), shape = MaterialTheme.shapes.medium,
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                  val bubbleWidth = maxWidth * if (mine) .78f else .90f
+                  Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                    Surface(Modifier.widthIn(max = bubbleWidth), shape = MaterialTheme.shapes.medium,
                         color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
                         contentColor = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) {
-                        Text(message, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyLarge)
+                        Text(message, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyLarge)
                     }
+                  }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-            OutlinedTextField(draft, updateDraft, Modifier.weight(1f).testTag("chat_input"), label = { Text("输入问题") }, maxLines = 3)
-            FilledIconButton(send, Modifier.size(48.dp).testTag("chat_send").semantics { contentDescription = "发送" }, enabled = draft.isNotBlank()) { LineIcon("send") }
+        Surface(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("chat_composer"),
+            shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                BasicTextField(state = draft,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).padding(vertical = 12.dp).testTag("chat_input")
+                        .semantics { contentDescription = "输入问题" },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
+                    decorator = { innerTextField ->
+                        Box {
+                            if (draft.text.isEmpty()) Text("输入问题…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                            innerTextField()
+                        }
+                    })
+                FilledIconButton(send, Modifier.size(48.dp).testTag("chat_send").semantics { contentDescription = "发送" },
+                    enabled = draft.text.isNotBlank() && draft.composition == null) { LineIcon("send") }
+            }
         }
     }
 }
@@ -87,6 +121,11 @@ import androidx.compose.ui.unit.dp
             "chat" -> {
                 drawRoundRect(color, Offset(size.width * .1f, size.height * .15f), Size(size.width * .8f, size.height * .6f), style = Stroke(stroke))
                 line(.3f, .75f, .25f, .93f); line(.25f, .93f, .5f, .75f)
+            }
+            "new_chat" -> {
+                drawRoundRect(color, Offset(size.width * .1f, size.height * .15f), Size(size.width * .8f, size.height * .6f), style = Stroke(stroke))
+                line(.3f, .75f, .25f, .93f); line(.25f, .93f, .5f, .75f)
+                line(.5f, .28f, .5f, .62f); line(.33f, .45f, .67f, .45f)
             }
             "proofread" -> { drawCircle(color, size.width * .36f, center, style = Stroke(stroke)); line(.28f, .5f, .44f, .67f); line(.44f, .67f, .73f, .34f) }
             "save" -> {

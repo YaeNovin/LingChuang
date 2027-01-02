@@ -22,7 +22,8 @@ class UiFoundationAvdTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
     @Before fun launch() {
-        scenario = PrototypeTestHost().also { it.launch() }
+        val previewScale = InstrumentationRegistry.getArguments().getString("prototype_font_scale")?.toFloatOrNull() ?: 0f
+        scenario = PrototypeTestHost().also { it.launch(previewScale) }
         compose.onNodeWithTag("nav_workbench").assertIsDisplayed()
     }
     @After fun close() { scenario.close() }
@@ -53,16 +54,47 @@ class UiFoundationAvdTest {
         }
         compose.waitForIdle()
     }
+    private fun checkChatHeader(withNewChat: Boolean) {
+        val back = compose.onNodeWithTag("page_back").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithTag("page_title").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("Title follows back button", title.left >= back.right - 1f)
+        assertTrue("Title shares back button row", title.center.y in back.top..back.bottom)
+        if (withNewChat) {
+            val action = compose.onNodeWithTag("new_chat").assertIsDisplayed().assertContentDescriptionEquals("新建对话").fetchSemanticsNode().boundsInRoot
+            assertTrue("New chat follows title", action.left >= title.right - 1f)
+            assertEquals("Header actions align", back.center.y, action.center.y, 1f)
+        }
+    }
+    private fun checkIntegratedComposer() {
+        val container = compose.onNodeWithTag("chat_composer").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val input = compose.onNodeWithTag("chat_input").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val send = compose.onNodeWithTag("chat_send").assertIsDisplayed().assertContentDescriptionEquals("发送").fetchSemanticsNode().boundsInRoot
+        assertTrue("Input and send are inside one container", container.contains(input.topLeft) && container.contains(send.center))
+        assertTrue("Send fits inside input area", send.right <= container.right && send.bottom <= container.bottom)
+        assertTrue("Text does not overlap send", input.right <= send.left)
+        val density = instrumentation.targetContext.resources.displayMetrics.density
+        assertTrue("Send keeps 48dp target", send.width / density >= 47.9f && send.height / density >= 47.9f)
+    }
 
     @Test fun independentChatAndSettingsHavePredictableBackPaths() {
         screenshot("01-workbench")
         compose.onNodeWithTag("open_conversations").performClick()
+        checkChatHeader(withNewChat = true)
+        screenshot("11-conversations-header")
         compose.onNodeWithTag("new_chat").performClick()
+        checkChatHeader(withNewChat = false)
+        checkIntegratedComposer()
+        compose.onNodeWithTag("chat_send").assertIsNotEnabled()
+        compose.onNodeWithTag("chat_input").performTextInput("  ")
+        compose.onNodeWithTag("chat_send").assertIsNotEnabled()
+        compose.onNodeWithTag("chat_input").performTextClearance()
         compose.onNodeWithTag("shared_chat").assertIsDisplayed()
         compose.onNodeWithText("未附加资料 · 本地交互示例").assertIsDisplayed()
         compose.onNodeWithTag("chat_input").performTextInput("独立询问𠮷")
         compose.onNodeWithTag("chat_send").performClick()
         hideKeyboard()
+        checkIntegratedComposer()
+        screenshot("12-chat-composer")
         compose.onNodeWithTag("chat_messages").performScrollToNode(hasText("你：独立询问𠮷"))
         compose.onNodeWithText("你：独立询问𠮷").assertExists()
         compose.onNodeWithTag("page_back").performClick()
@@ -197,5 +229,9 @@ class UiFoundationAvdTest {
             assertTrue("$tag height", node.boundsInRoot.height / density >= 47.9f)
         }
         screenshot("08-dark-editor")
+        compose.onNodeWithTag("tool_chat").performClick()
+        checkChatHeader(withNewChat = false)
+        checkIntegratedComposer()
+        screenshot("13-dark-chat")
     }
 }
