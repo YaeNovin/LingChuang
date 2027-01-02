@@ -34,3 +34,7 @@ license inventory. Source: https://github.com/YaeNovin/LingChuang.
 ## 应用功能图标
 
 底部导航使用 Google Material Symbols Rounded 的轮廓图形（Apache-2.0）；彩色功能图标使用 Microsoft Fluent Emoji Flat（MIT，Copyright (c) Microsoft Corporation）。固定来源和完整许可见 [app/design/icons/NOTICE.md](app/design/icons/NOTICE.md)，相同许可文件随应用分发。其余预选图标未加入应用运行时。
+
+## U01/U02 交互原型
+
+独立的 U01/U02 交互原型 `app/test/design` 使用现有版本目录中的 AndroidX、Compose、Kotlin 与 coroutines（Apache-2.0），版本由该模块的 Gradle 锁文件记录；不包含 Rust、JNA、Markdown 渲染器或正式应用图标。几何占位线稿直接由项目代码绘制，不引入新的图标库或更改已有资产授权。AVD 系统镜像为本机验证工具，受 Android SDK/Google APIs 的上游条款约束，不随源码或 APK 分发。

@@ -30,5 +30,14 @@
     "buildTools": "36.0.0",
     "ciCommandLineTools": "15859902"
   },
+  "androidAvd": {
+    "package": "system-images;android-36;google_apis;x86_64",
+    "apiLevel": 36,
+    "revision": 7,
+    "archiveName": "x86_64-36_r07.zip",
+    "archiveUrl": "https://dl.google.com/android/repository/sys-img/google_apis/x86_64-36_r07.zip",
+    "archiveSize": 1895447397,
+    "archiveSha1": "c6bf44bdcd885bb902b4ba752d111a073ad7a817"
+  },
   "node": "24.21.0"
 }

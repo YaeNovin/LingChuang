@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+package io.github.yeanovin.lingchuang.prototype
+
+import android.graphics.Bitmap
+import android.view.WindowInsets
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.core.view.WindowCompat
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+
+class UiFoundationAvdTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private lateinit var scenario: PrototypeTestHost
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+
+    @Before fun launch() {
+        scenario = PrototypeTestHost().also { it.launch() }
+        compose.onNodeWithTag("nav_workbench").assertIsDisplayed()
+    }
+    @After fun close() { scenario.close() }
+    private fun openEditor() {
+        compose.onNodeWithTag("nav_library").performClick()
+        compose.onNodeWithTag("open_chapter").performClick()
+        compose.onNodeWithTag("editor_body").assertIsDisplayed()
+    }
+    private fun hideKeyboard() {
+        scenario.onActivity { it.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.window.decorView.windowToken, 0) }
+        compose.waitForIdle()
+    }
+    private fun screenshot(name: String) {
+        compose.waitForIdle()
+        val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val destination = File(instrumentation.targetContext.getExternalFilesDir(null), "$name.png")
+        destination.outputStream().use { assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        image.recycle()
+    }
+    private fun drag(sourceTag: String, targetTag: String, xOffset: Float = 0f) {
+        val source = compose.onNodeWithTag(sourceTag).fetchSemanticsNode().boundsInRoot
+        val target = compose.onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag(sourceTag).performTouchInput {
+            down(center)
+            advanceEventTime(650)
+            moveTo(Offset(target.center.x - source.left + xOffset, target.center.y - source.top), delayMillis = 700)
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    @Test fun independentChatAndSettingsHavePredictableBackPaths() {
+        screenshot("01-workbench")
+        compose.onNodeWithTag("open_conversations").performClick()
+        compose.onNodeWithTag("new_chat").performClick()
+        compose.onNodeWithTag("shared_chat").assertIsDisplayed()
+        compose.onNodeWithText("未附加资料 · 本地交互示例").assertIsDisplayed()
+        compose.onNodeWithTag("chat_input").performTextInput("独立询问𠮷")
+        compose.onNodeWithTag("chat_send").performClick()
+        hideKeyboard()
+        compose.onNodeWithTag("chat_messages").performScrollToNode(hasText("你：独立询问𠮷"))
+        compose.onNodeWithText("你：独立询问𠮷").assertExists()
+        compose.onNodeWithTag("page_back").performClick()
+        compose.onNodeWithTag("conversation_row").assertExists()
+        compose.onNodeWithTag("page_back").performClick()
+        compose.onNodeWithTag("nav_mine").performClick()
+        compose.onNodeWithTag("open_settings").performClick()
+        compose.onNodeWithTag("settings_appearance").assertIsDisplayed()
+        compose.onNodeWithTag("settings_editing").assertIsDisplayed()
+        compose.onNodeWithTag("settings_providers").assertIsDisplayed()
+        compose.onNodeWithTag("settings_backup").assertIsDisplayed()
+        compose.onNodeWithTag("settings_about").assertExists()
+        screenshot("02-settings")
+    }
+
+    @Test fun editorStartsWithoutImeAndSharesChatDraftAcrossPageAndOverlay() {
+        openEditor()
+        scenario.onActivity { assertFalse(it.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.ime())) }
+        val text = "原型正文𠮷 e\u0301 👨‍👩‍👧‍👦"
+        compose.onNodeWithTag("editor_body").performTextReplacement(text)
+        compose.onNodeWithTag("tool_chat").performClick()
+        compose.onNodeWithTag("chat_input").performTextInput("保留草稿")
+        screenshot("03-chat-page")
+        compose.onNodeWithTag("page_back").performClick()
+        compose.onNodeWithTag("editor_body").assertTextEquals(text)
+        compose.onNodeWithTag("tool_save").performClick()
+        compose.onNodeWithTag("save_status").assertTextEquals("已保存")
+        compose.onNodeWithTag("editor_back").performClick()
+        compose.onNodeWithTag("nav_mine").performClick()
+        compose.onNodeWithTag("open_settings").performClick()
+        compose.onNodeWithTag("settings_editing").performClick()
+        compose.onNodeWithTag("chat_mode_overlay").performClick()
+        compose.onNodeWithTag("page_back").performClick()
+        compose.onNodeWithTag("page_back").performClick()
+        openEditor()
+        compose.onNodeWithTag("tool_chat").performTouchInput { click() }
+        compose.onNodeWithTag("chat_overlay").assertIsDisplayed()
+        compose.onNodeWithTag("chat_input").assertTextContains("保留草稿")
+        screenshot("04-chat-overlay")
+        compose.onNodeWithTag("chat_input").performClick()
+        compose.onNodeWithTag("tool_chat").performTouchInput { click() }
+        compose.onNodeWithTag("chat_overlay").assertDoesNotExist()
+        compose.onNodeWithTag("editor_body").assertTextEquals(text)
+        scenario.recreate()
+        compose.onNodeWithTag("editor_body").assertTextEquals(text)
+        compose.onNodeWithTag("tool_chat").performClick()
+        compose.onNodeWithTag("chat_overlay").assertExists()
+    }
+
+    @Test fun longPressReordersAndMovesToolsIntoAndOutOfMore() {
+        openEditor()
+        drag("tool_chat", "tool_proofread", 8f)
+        assertTrue(compose.onNodeWithTag("tool_proofread").fetchSemanticsNode().boundsInRoot.left < compose.onNodeWithTag("tool_chat").fetchSemanticsNode().boundsInRoot.left)
+        drag("tool_proofread", "more_tools")
+        compose.onNodeWithTag("tool_proofread").assertDoesNotExist()
+        compose.onNodeWithTag("more_tools").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("menu_tool_proofread").assertIsDisplayed()
+        drag("menu_tool_proofread", "tool_chat", -8f)
+        compose.onNodeWithTag("tool_proofread").assertIsDisplayed()
+        compose.onNodeWithTag("more_tools").assertIsDisplayed()
+        screenshot("05-toolbar-drag")
+        scenario.recreate()
+        compose.onNodeWithTag("tool_proofread").assertIsDisplayed()
+    }
+
+    @Test fun nonDragAlternativesAndCancelledDragPreserveTools() {
+        openEditor()
+        compose.onNodeWithTag("tool_chat").performTouchInput {
+            down(center); advanceEventTime(650); moveBy(Offset(0f, 180f)); cancel()
+        }
+        compose.onNodeWithTag("tool_chat").assertExists()
+        compose.onNodeWithTag("more_tools").performClick()
+        compose.onNodeWithTag("organize_tools").performClick()
+        compose.onNodeWithTag("unpin_chat").performScrollTo().performClick()
+        compose.onNodeWithTag("tool_chat").assertDoesNotExist()
+        compose.onNodeWithTag("pin_chat").performScrollTo().performClick()
+        compose.onNodeWithTag("tool_chat").assertIsDisplayed()
+    }
+
+    @Test fun worldDefaultsToReadingAndPreviewReturnsToSameEntity() {
+        compose.onNodeWithTag("nav_world").performClick()
+        compose.onNodeWithTag("open_entity").performClick()
+        compose.onNodeWithTag("entity_mode").assertTextEquals("编辑资料")
+        compose.onNodeWithTag("open_relation").performClick()
+        compose.onNodeWithTag("close_preview").performClick()
+        compose.onNodeWithTag("open_relation").assertExists()
+        compose.onNodeWithTag("entity_mode").assertTextEquals("编辑资料")
+        screenshot("06-world-reading")
+    }
+
+    @Test fun offlineLeavesLocalWritingAvailableAndConflictKeepsDraft() {
+        compose.onNodeWithText("状态样例").performScrollTo().performClick()
+        compose.onNodeWithTag("state_离线").performScrollTo().performClick()
+        compose.onNodeWithTag("page_back").performClick()
+        openEditor()
+        compose.onNodeWithTag("editor_body").performTextReplacement("离线修改")
+        compose.onNodeWithTag("tool_save").performClick()
+        compose.onNodeWithTag("save_status").assertTextEquals("已保存")
+        compose.onNodeWithTag("editor_body").assertTextEquals("离线修改")
+        screenshot("07-offline-editor")
+        compose.onNodeWithTag("editor_back").performClick()
+        compose.onNodeWithTag("nav_workbench").performClick()
+        compose.onNodeWithText("状态样例").performScrollTo().performClick()
+        screenshot("10-conflict-picker")
+        compose.onNodeWithTag("state_保存冲突").performScrollTo().performClick()
+        compose.onNodeWithTag("page_back").performClick()
+        openEditor()
+        compose.onNodeWithTag("tool_save").performClick()
+        compose.onNodeWithTag("save_status").assertTextEquals("保存冲突 · 保留当前修改")
+        compose.onNodeWithTag("editor_body").assertTextEquals("离线修改")
+        screenshot("09-conflict-editor")
+    }
+
+    @Test fun scaledTextAndDarkThemeKeepToolbarTargetsReachable() {
+        compose.onNodeWithTag("nav_mine").performClick()
+        compose.onNodeWithTag("open_settings").performClick()
+        compose.onNodeWithTag("settings_appearance").performClick()
+        compose.onNodeWithTag("dark_theme").performClick()
+        compose.waitForIdle()
+        scenario.onActivity {
+            val controller = WindowCompat.getInsetsController(it.window, it.window.decorView)
+            assertFalse(controller.isAppearanceLightStatusBars)
+            assertFalse(controller.isAppearanceLightNavigationBars)
+        }
+        compose.onNodeWithTag("page_back").performClick()
+        compose.onNodeWithTag("page_back").performClick()
+        openEditor()
+        val density = instrumentation.targetContext.resources.displayMetrics.density
+        listOf("tool_chat", "tool_proofread", "tool_save", "more_tools", "editor_back").forEach { tag ->
+            val node = compose.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode()
+            assertTrue("$tag width", node.boundsInRoot.width / density >= 47.9f)
+            assertTrue("$tag height", node.boundsInRoot.height / density >= 47.9f)
+        }
+        screenshot("08-dark-editor")
+    }
+}

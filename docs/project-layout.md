@@ -31,6 +31,7 @@ app/
     unit/kotlin/           JVM 单元测试
     android/kotlin/        Android instrumentation（需要设备）
     toolchain/             JVM→UniFFI→Rust 宿主集成验收及 bindgen
+    design/                U01/U02 独立 Android 低保真原型；main/kotlin 与 android/kotlin 分开
 ai/
   main/provider/rust/      Chat/Responses/Messages/GenerateContent、SSE/JSON、HTTP
   res/                     未来模块资源

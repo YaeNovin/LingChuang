@@ -63,7 +63,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-          ./build.ps1 :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug :app-toolchain:run --no-daemon --max-workers 2 --console plain
+          ./build.ps1 :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug :app-toolchain:run :ui-prototype:assembleDebug :ui-prototype:assembleDebugAndroidTest :ui-prototype:lintDebug --no-daemon --max-workers 2 --console plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -71,5 +71,6 @@ jobs:
           path: |
             build/modules/app/reports/tests/
             build/modules/app/reports/lint-results-debug.*
+            build/modules/ui-prototype/reports/lint-results-debug.*
             build/generated/app/assets/*LICENSE*
           if-no-files-found: warn

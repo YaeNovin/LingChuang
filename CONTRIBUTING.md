@@ -104,6 +104,10 @@ Android 或桥接变更通过 Windows 正式入口验证；构建前按 [README]
 
 `:app-toolchain:run` 验证宿主 Kotlin → UniFFI → Rust，不能替代设备执行。新检出和 CI 没有正式签名材料时可构建未签名 release；不要创建临时密钥覆盖现有签名。已有完整缓存时可加 `--offline`，这不能证明首次联网安装成功。
 
+U01/U02 的独立原型使用 `:ui-prototype:assembleDebug :ui-prototype:assembleDebugAndroidTest :ui-prototype:lintDebug`；使用相同的固定工具链和依赖校验，不接触正式应用资料。AVD 准备入口为 `toolchain/windows/Initialize-UiAvd.ps1 -AvdRoot '<本机 AVD 目录>' -Start`；验证入口为 `toolchain/windows/Test-UiFoundationAvd.ps1`，仅接受 `emulator-*` 序列号。它在结束时恢复 AVD 的字体和密度，并将报告写入 `build/reports/ui-foundation`。原型行为、产品实现与设备结果分别记录，见 [U01/U02 验证](docs/ui-foundation-validation.md)。
+
+真机布局使用 `toolchain/windows/Test-UiFoundationDevice.ps1 -Serial '<手机序列号>'`，不修改全局字号或密度；报告记录系统栏/挖孔与按钮的实际边界。验证后可先运行 `toolchain/windows/Clean-UiValidation.ps1 -AvdRoot '<本机 AVD 目录>'` 查看明确清单，再加 `-Apply` 清理已解压镜像的下载副本和指定的可再生构建缓存；保留系统镜像、AVD 用户数据、安装包及当前验收报告。不要用全目录清空代替目标核对。
+
 [Android foundation](.github/workflows/android.yml) 在 `main` 的 push、PR 和手动触发时运行，当前包含两个 job：
 
 - `icon-tools`：使用固定 Node 版本复现图标，执行高危级别以上依赖审计，并检查生成图标无差异。

@@ -22,3 +22,5 @@ rootProject.name = "LingChuang"
 include(":app-toolchain")
 project(":app-toolchain").projectDir = file("app/test/toolchain")
 include(":app")
+include(":ui-prototype")
+project(":ui-prototype").projectDir = file("app/test/design")
