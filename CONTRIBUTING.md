@@ -40,6 +40,21 @@ W01–W06 已具备共享世界、实体、关系、事件和检索基础；第�
 
 使用AI辅助开发时完整的行为边界见 [AGENTS.md](AGENTS.md)。固定工具版本以 [toolchain/versions.json](toolchain/versions.json)、Cargo/Gradle 配置及锁文件为准，不要求跟随系统最新版。使用项目 Temurin OpenJDK 与 Gradle 入口，不切换到本机 Oracle Java 或修改全局 Java 环境。
 
+源码、配置和文档使用 UTF-8 与 LF；[.gitattributes](.gitattributes) 约束 Git 的索引/检出格式，[.editorconfig](.editorconfig) 约束编辑器保存格式。二进制文件和标有 `-text` 的原始图标保留原始字节。不要通过关闭换行警告代替修正工作区，也不要批量重写法律文本、导入原件或测试语料中的转义字符。
+
+换行检查为只读操作，可在提交前运行，CI 同样执行：
+
+```powershell
+.\toolchain\windows\Test-LineEndings.ps1
+```
+
+出现 CRLF/mixed 提示时，仅将列出的文本文件实际行尾转换为 LF；不要修改字符串中的字面 `\r\n`。程序生成或编辑源码时显式使用 LF，避免采用 Windows 默认换行。索引已经为 LF 的文件，规范工作区后不会产生内容差异。需要覆盖本机 Git 默认值时，只设置当前仓库，不修改全局配置：
+
+```powershell
+git config --local core.autocrlf false
+git config --local core.eol lf
+```
+
 ## 文档及描述规范
 
 规则适用于所有贡献者，包括模型辅助生成的文档、提交信息、PR、Issue、评审说明和变更日志。

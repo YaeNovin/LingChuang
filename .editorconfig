@@ -1,0 +1,10 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+
+# 原始图标按字节保留，与 .gitattributes 的 -text 例外一致。
+[app/design/icon/icon.svg]
+charset = unset
+end_of_line = unset

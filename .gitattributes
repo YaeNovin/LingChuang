@@ -1,3 +1,4 @@
+# 源码、配置和文档在索引及工作区均使用 LF；编辑器规则见 .editorconfig。
 * text=auto eol=lf
 *.png binary
 # Preserve the supplied source artwork byte for byte, including its whitespace.
